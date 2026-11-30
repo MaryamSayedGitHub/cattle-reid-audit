@@ -1,0 +1,44 @@
+{
+  "reproduced": {
+    "test_images": 657,
+    "test_animals": 94,
+    "rank1": 0.997,
+    "eer": 0.0017,
+    "eer_threshold": 0.2751,
+    "genuine": 2533,
+    "impostor": 212963
+  },
+  "vendor_reported": {
+    "test_images": 657,
+    "test_animals": 94,
+    "rank1": 0.997,
+    "eer": 0.0017,
+    "eer_threshold": 0.2751,
+    "pairs": {
+      "genuine": 2533,
+      "impostor": 212963
+    }
+  },
+  "leakage": {
+    "test_animals_also_in_train": "94/94",
+    "test_images_with_video_in_train": 0.7382,
+    "n_test_videos": 544,
+    "test_videos_also_in_train": 385,
+    "test_dates": 27,
+    "train_dates": 27
+  },
+  "genuine_pairs_from_same_video": 0.0268,
+  "unseen": {
+    "in_train_animals_txt": 101,
+    "actually_trained": 94,
+    "never_in_train_animals": 44,
+    "dropped_by_min_images": 7,
+    "truly_unseen": 51
+  },
+  "false_accept_unknown_at_0.28": {
+    "n_unknown_probes": 2376,
+    "n_unknown_animals": 51,
+    "rate": 1.0
+  },
+  "known_probes_rejected_at_0.28": 0.0
+}

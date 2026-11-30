@@ -1,0 +1,12 @@
+claim,verdict,evidence
+Rank-1 identification = 99.7% on held-out test,Supported (number) / Contradicted (as evidence for new cows),Re-run of evaluate.py logic gives rank1=0.997 (657 imgs). But gallery = train images of the same 94 animals (closed-set); src/audit_vendor.py
+Verification EER = 0.2%,Supported (number) / Misleading,"Re-run gives EER=0.0017, thr=0.2751, 2533 genuine / 212963 impostor pairs. Pairs are test-vs-test of seen animals only; no unknown animals"
+Test animals are never seen during training; figures reflect new cows,Contradicted,prepare_data.py lines 27-28 split IMAGES stratified by animal_id. Measured: 94/94 test animals also in train; 74% of test images share a video with train; all 27 dates in both
+"Trained on 3,061 images of 94 cows",Supported,"splits.csv: 3061 train rows, 94 animals"
+"657 test images, 94 test animals",Supported (counts),splits.csv; but the 94 test animals are the same 94 as training
+"ResNet-50, ArcFace, 256-d, L2-normalised, cosine similarity",Supported,"model.py lines 7-17 (ResNet50 + Linear/BN 256 + F.normalize), ArcFace lines 20-31; config.yaml"
+Recommended threshold 0.28 (EER point),Contradicted as an operating point,"0.28 is the rounded EER threshold (0.2751) chosen ON the test set. On 2376 probes of 51 never-trained animals, 100% exceed 0.28 vs the gallery (accepted as a known cow); unknown max-sim median 0.487, known median 0.942"
+At this threshold false matches stay below 2%,Contradicted,"Pair-level FPR is 0.16% (impostor pairs >0.28), but system-level open-set false accept is 100% at 0.28 with 94 registered cows; grows with herd size: 25% (5 cows), 70% (20), 96% (50), 100% (94). src/open_set_preview.py"
+New animals can be registered from a few images without retraining,Cannot be checked from vendor evidence (testable by us),"Mechanically true (embedding gallery, embed.py). Accuracy with few images untested by vendor; we test it on the 51 unseen animals in the final protocol"
+Robust to lighting changes incl. outdoor pasture,Cannot be checked,"Data are indoor top-down parlour images, no lighting/location metadata, no experiment in report. Only ColorJitter(0.3,0.3,0.2) in model.py"
+Supports herds up to 500 cows,Cannot be checked (evidence points against),"Only 145 animals available; no experiment in report. Our subsampling shows false-accept grows with gallery size, so 500 is extrapolation"
