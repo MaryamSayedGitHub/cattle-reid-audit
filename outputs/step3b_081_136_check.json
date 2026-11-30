@@ -1,0 +1,19 @@
+{
+  "n_probes_081": 17,
+  "n_candidate_galleries": 37,
+  "top1_counts": {
+    "cow_136": 14,
+    "cow_016": 2,
+    "cow_013": 1
+  },
+  "mean_sim_081_to_136": 0.437,
+  "mean_sim_081_to_other_animals": 0.019,
+  "date_range_136": [
+    "2020-02-10",
+    "2020-02-19"
+  ],
+  "date_range_081": [
+    "2020-02-21",
+    "2020-03-06"
+  ]
+}

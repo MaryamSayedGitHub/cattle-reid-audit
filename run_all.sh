@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# One command: bash run_all.sh   (optionally KIT=/path/to/CVCY-DBG2)
+# One command:  KIT=/path/to/CVCY-DBG2 bash run_all.sh      (Windows: see README, use `uv run python ...`)
 set -e
 cd "$(dirname "$0")/src"
-python3 audit_vendor.py > /dev/null
-python3 open_set_preview.py > /dev/null
+python3 audit_vendor.py     > /dev/null   # step 1: reproduce vendor numbers + leakage
+python3 open_set_preview.py > /dev/null   # step 1b: quick open-set preview
+python3 check_081_136.py    > /dev/null   # step 3b: id-switch evidence
+python3 run_protocol.py     > /dev/null   # step 3+4: fair protocol, threshold, uncertainty, figures
+python3 herd_growth.py      > /dev/null   # step 4b: herd growth
 echo "done -> outputs/"

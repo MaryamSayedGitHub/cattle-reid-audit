@@ -1,9 +1,26 @@
-# Audit project (step 1)
+# cattle-reid-audit
 
-Run (from this folder):
-    KIT=/path/to/CVCY-DBG2 bash run_all.sh        # Linux / Mac / Git-Bash
-    $env:KIT="C:\path\CVCY-DBG2"; python src\audit_vendor.py; python src\open_set_preview.py   # Windows PowerShell
+Independent audit of a vendor cattle re-identification model (task CVCY-DBG2).
 
-KIT = the folder that contains data/, embeddings/, vendor/.
-Needs: python 3.9+, numpy, pandas, scikit-learn.
-Outputs go to outputs/.
+## Run everything (Windows PowerShell, uv)
+    uv sync
+    $env:KIT="D:\path\to\CVCY-DBG2"      # folder that contains data/, embeddings/, vendor/
+    uv run python src\audit_vendor.py
+    uv run python src\open_set_preview.py
+    uv run python src\check_081_136.py
+    uv run python src\run_protocol.py
+    uv run python src\herd_growth.py
+Linux/Mac: `KIT=/path/to/CVCY-DBG2 bash run_all.sh`. Run time: about 1-2 minutes. Seeds are fixed.
+
+## Files
+| file | what it does |
+|---|---|
+| src/load.py | loads metadata, embeddings (checks row order) and the vendor split |
+| src/audit_vendor.py | reproduces vendor numbers; measures leakage; counts never-trained animals |
+| src/open_set_preview.py | first look at unregistered animals vs herd size |
+| src/pair_grid.py | image grids for suspected duplicate ids |
+| src/check_081_136.py | numeric evidence of an id switch |
+| src/protocol.py | fair open-set protocol (library) |
+| src/run_protocol.py | 500 random animal-level splits, threshold choice, uncertainty, figures |
+| src/herd_growth.py | herd size 4..28 + labelled extrapolation + figure |
+| outputs/ | claims.csv, data_issues.csv, json results, figures |
