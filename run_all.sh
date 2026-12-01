@@ -9,4 +9,6 @@ python3 run_protocol.py     > /dev/null   # step 3+4: fair protocol, threshold, 
 python3 herd_growth.py      > /dev/null   # step 4b: herd growth
 python3 check_videos.py     > /dev/null   # step 5: multi-cow videos are not a labelling problem
 python3 robustness.py       > /dev/null   # step 6: stability under different time windows
+python3 check_mislabels.py  > /dev/null   # step 7: image-level label scan
+python3 ../report/build_report.py > /dev/null   # report + memo PDF
 echo "done -> outputs/"
