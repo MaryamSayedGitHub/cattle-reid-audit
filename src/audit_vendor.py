@@ -43,6 +43,11 @@ res["leakage"] = dict(
     test_dates=int(te.capture_date.nunique()), train_dates=int(tr.capture_date.nunique()),
 )
 
+# same COW in the same video on both sides (the leakage that really matters; videos can hold several cows)
+_trp = set(zip(tr.animal_id.astype(str), tr.video_id.astype(str)))
+res["leakage"]["test_images_same_cow_same_video_in_train"] = round(float(np.mean(
+    [(a, v) in _trp for a, v in zip(te.animal_id.astype(str), te.video_id.astype(str))])), 4)
+
 # ---- 3. Same-video pairs inside the vendor's genuine pairs ----
 vid = te.set_index("image_id").loc[test.image_id, "video_id"].to_numpy()
 same_vid = (vid[:, None] == vid[None, :])[iu]

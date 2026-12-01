@@ -7,4 +7,6 @@ python3 open_set_preview.py > /dev/null   # step 1b: quick open-set preview
 python3 check_081_136.py    > /dev/null   # step 3b: id-switch evidence
 python3 run_protocol.py     > /dev/null   # step 3+4: fair protocol, threshold, uncertainty, figures
 python3 herd_growth.py      > /dev/null   # step 4b: herd growth
+python3 check_videos.py     > /dev/null   # step 5: multi-cow videos are not a labelling problem
+python3 robustness.py       > /dev/null   # step 6: stability under different time windows
 echo "done -> outputs/"
