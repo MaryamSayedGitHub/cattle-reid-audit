@@ -2,7 +2,14 @@
 
 Independent audit of a vendor cattle re-identification model (task CVCY-DBG2).
 
-## Run everything (Windows PowerShell, uv)
+## Run everything with ONE command
+    uv sync
+    $env:KIT="D:\path\to\CVCY-DBG2"      # folder with data/, embeddings/, vendor/   (Linux/Mac: export KIT=...)
+    uv run python run_all.py
+
+The command runs the ten scripts below in order and then builds the report. Seeds are fixed, so every number reproduces. Run time: about 2 minutes.
+
+## Or step by step (Windows PowerShell, uv)
     uv sync
     $env:KIT="D:\path\to\CVCY-DBG2"      # folder that contains data/, embeddings/, vendor/
     uv run python src\audit_vendor.py
@@ -16,7 +23,7 @@ Independent audit of a vendor cattle re-identification model (task CVCY-DBG2).
     uv run python src\per_cow_lighting.py
     uv run python src\tau_rule.py
     uv run python report\build_report.py     # needs reportlab: uv add reportlab
-Linux/Mac: `KIT=/path/to/CVCY-DBG2 bash run_all.sh`. Run time: about 1-2 minutes. Seeds are fixed.
+Linux/Mac alternative: `KIT=/path/to/CVCY-DBG2 bash run_all.sh`.
 
 ## Files
 | file | what it does |
@@ -36,3 +43,6 @@ Linux/Mac: `KIT=/path/to/CVCY-DBG2 bash run_all.sh`. Run time: about 1-2 minutes
 | src/herd_growth.py | herd size 4..28 + labelled extrapolation + figure |
 | report/build_report.py | builds report/audit_report.pdf (4 pages + 1-page memo) from outputs/ |
 | outputs/ | claims.csv, data_issues.csv, json results, figures |
+
+## Result in one line
+Chosen threshold: **0.58** (herd of about 20 cows, 1% silent-error target, 5% strangers assumed). For other herd sizes use tau = 0.23 + 0.117*ln(N), validated for N = 4..20 only (outputs/step9_tau_rule.json).
