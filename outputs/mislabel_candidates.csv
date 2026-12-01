@@ -1,0 +1,2 @@
+image_id,label,video_id,date,sim_own,best_other,sim_other,known_pair
+img_01714,cow_095,vid_2206,2020-02-28,0.011,cow_001,0.964,False
