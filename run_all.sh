@@ -11,5 +11,6 @@ python3 check_videos.py     > /dev/null   # step 5: multi-cow videos are not a l
 python3 robustness.py       > /dev/null   # step 6: stability under different time windows
 python3 check_mislabels.py  > /dev/null   # step 7: image-level label scan
 python3 per_cow_lighting.py > /dev/null   # step 8: per-cow results + lighting proxy
+python3 tau_rule.py         > /dev/null   # step 9: threshold rule by herd size
 python3 ../report/build_report.py > /dev/null   # report + memo PDF
 echo "done -> outputs/"

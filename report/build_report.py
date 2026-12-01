@@ -164,19 +164,36 @@ st += [Paragraph("5. Threshold choice and what to expect", H1),
                  "calibration strangers plus the registered herd is at most 1% (assuming 5% strangers). The median of those thresholds is 0.58 (draw range 0.46-0.64). "
                  "It was then scored on a different set of 8 test strangers and on later-date images of the registered cows, so the number is not tuned on what it is scored on. "
                  "The 1% target is our assumption and must be agreed with the farm.", B),
-       img("threshold_tradeoff.png", 10.5*cm)]
+       img("threshold_tradeoff.png", 7.6*cm)]
 rows = [["Threshold (herd about 20)", "Silent error", "Sent to a person"],
         ["0.55", "1.13%", "14%"], ["0.58 (chosen)", "0.84%", "19.5%"], ["0.62", "0.35%", "28%"], ["0.70", "0.13%", "54%"]]
 st.append(tbl(rows, [5*cm, 3.5*cm, 3.5*cm], fs=7.2))
 st.append(Paragraph("Fixed-tau runs over all splits; the 1.07% in section 3 is per-draw calibration, which is noisier.", S))
 st += [Paragraph("Herd growth: more cows means more chances of a wrong match", H2),
-       img("herd_growth.png", 14.5*cm)]
+       img("herd_growth.png", 11.2*cm)]
 rows = [["Herd size", "4", "12", "20", "28", "50*", "100*", "200*", "500*"],
         ["Silent error at fixed tau 0.58", "0.2%", "0.6%", "1.0%", "1.4%", "2.5%", "4.9%", "9.5%", "21%"],
-        ["Tau needed for 1% silent", "0.42", "0.53", "0.59", "0.60", "higher", "higher", "higher", "higher"]]
+        ["Tau needed for 1% silent (in-sample, descriptive)", "0.42", "0.53", "0.59", "0.60", "higher", "higher", "higher", "higher"]]
 st.append(tbl(rows, [4.6*cm]+[1.6*cm]*8, fs=7))
 st.append(Paragraph("*Model-only extrapolation assuming each registered cow is an independent chance of a look-alike. It is not a measurement; real herds may contain relatives or similar patterns. "
                     "Measured range is 4-28 cows. The 500-cow claim is therefore unsupported and probably false at a fixed threshold.", S))
+t9 = json.load(open(O / "step9_tau_rule.json"))
+rl = t9["rule"]; mv = t9["safety_margin_rule_target_0_5pct"]; v1 = t9["validation_on_test_window"]
+cc1 = t9["cow_disjoint_crosscheck"]["silent_error"]; cc5 = mv["cow_disjoint_crosscheck"]
+st += [Paragraph("A threshold rule instead of one number (tau_rule.py)", H2)]
+rows = [["Herd size N", "4", "8", "12", "16", "20"],
+        ["Rule tau = %.2f + %.3f*ln(N)" % (rl["a"], rl["b"])] + [f"{v1[str(n)]['tau_rule']:.2f}" for n in (4, 8, 12, 16, 20)],
+        ["Silent error, rule (test window)"] + [f"{100*v1[str(n)]['rule']['silent']['mean']:.1f}%" for n in (4, 8, 12, 16, 20)],
+        ["Sent to a person, rule"] + [f"{100*v1[str(n)]['rule']['review']['mean']:.0f}%" for n in (4, 8, 12, 16, 20)],
+        ["Silent error, fixed 0.58"] + [f"{100*v1[str(n)]['fixed_058']['silent']['mean']:.1f}%" for n in (4, 8, 12, 16, 20)],
+        ["Sent to a person, fixed 0.58"] + [f"{100*v1[str(n)]['fixed_058']['review']['mean']:.0f}%" for n in (4, 8, 12, 16, 20)]]
+st.append(tbl(rows, [5.4*cm]+[2.4*cm]*5, fs=7))
+st.append(Paragraph(
+    "Fitted on the calibration window only (early probes + 8 calibration strangers), scored on the later window with 8 different strangers (300 draws; ranges in step9_tau_rule.json). "
+    f"Cow-disjoint cross-check (fit on 18 cows, score on the other 18; 20 splits; herds 4-10): silent error {100*cc1['4']['rule']['mean']:.1f}-{100*cc1['10']['rule']['mean']:.1f}%, so the rule is optimistic on unseen cows. "
+    f"A 0.5%-target variant (tau = {mv['a']:.2f} + {mv['b']:.3f}*ln(N), added after seeing the cross-check, so a choice and not a blind test) gives "
+    f"{100*cc5['4']['rule']['mean']:.1f}-{100*cc5['10']['rule']['mean']:.1f}% there, with {100*cc5['4']['review']['mean']:.0f}-{100*cc5['10']['review']['mean']:.0f}% of passages sent to a person. "
+    f"Above 20 cows the rule is NOT validated (it would ask for {rl['extrapolated_NOT_VALIDATED']['28']:.2f} at 28, {rl['extrapolated_NOT_VALIDATED']['100']:.2f} at 100 cows, which would send most passages to a person).", S))
 st += [Paragraph("Expectations and limits", H2),
        Paragraph("For a herd near 20: about 8 in 10 passages logged correctly without help, about 2 in 10 sent to a person, about 1 in 100 logged as the wrong cow (cow-level 95% CI 0.5-1.8%; a single herd can range 0-3.9%). "
                  "Limits: 36 cows only, one farm, two months, the 5% stranger share and 1% target are assumptions, tau from 8 calibration cows is noisy, and a few cows are much worse than the average. "
@@ -196,7 +213,7 @@ st += [Paragraph("Memo for the farm manager", T),
                  "with only 36 cows tested, the 'wrong cow' figure could honestly be anywhere from about half a cow to nearly 2 in 100.", MB),
        Paragraph("Conditions for going ahead", MH),
        Paragraph("1. Do not use the vendor's settings. Use our stricter setting and have staff check every 'unknown' flag. Plan for about 1 in 5 passages needing a person.<br/>"
-                 "2. Re-check the settings whenever the herd grows by about a quarter, or when you buy or sell animals. More cows means more chances of a look-alike: "
+                 "2. Re-check the settings whenever the herd grows by about a quarter, or when you buy or sell animals. We provide a simple table of settings by herd size, tested up to 20 cows only. More cows means more chances of a look-alike: "
                  "at 100 cows our rough estimate is about 5 wrong names per 100 unless the settings are tightened further.<br/>"
                  "3. Do not buy on the vendor's '500 cows' claim. We tested up to 28 cows and the trend goes the wrong way. Ask the vendor to prove it on your herd.<br/>"
                  "4. Do not use it for anything where one wrong name is costly (medication, culling, milk withdrawal) without a second check.<br/>"
