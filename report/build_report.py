@@ -74,9 +74,9 @@ short = {
  5: ("Supported (counts)", "657 test images / 94 animals, but the same 94 as training."),
  6: ("Supported", "model.py, config.yaml: ResNet-50, ArcFace, 256-d, L2-norm, cosine."),
  7: ("Arithmetic supported / contradicted as operating point", f"0.28 = rounded test-set EER point. Strangers accepted {100*vd['false_accept']['median']:.0f}% ({ci({'lo':vd['false_accept']['lo'],'hi':vd['false_accept']['hi']})}); silent error {100*vd['silent']['median']:.1f}% at 5% strangers."),
- 8: ("Contradicted", "Pair-level FPR 0.16% is not system-level. Silent error 6.4% of passages at 0.28; grows with herd size."),
+ 8: ("True for seen-cow pairs; contradicted for the gate system", "Pair FPR at 0.28 recomputed = 0.158%, so <2% holds for pairs of seen cows. With strangers: silent error 6.4% of passages (4.3-10.2%), grows with herd size."),
  9: ("Supported (partly)", "Rank-1 among registered: 86.9% with 1 enrolment image, 95.6% with 3, 96.4% with 5, 97.9% with 10. Identification is easy, rejecting strangers is hard."),
- 10: ("Cannot be checked", "Only indoor parlour images, no lighting/location metadata, no experiment in the report."),
+ 10: ("Cannot be checked (outdoor); weak hint dim images do worse", "All images indoor, 12:00-15:xx, no metadata. Brightness proxy: correct auto-log 78% (70-86) darkest third vs 92% (84-98) brightest; overlapping CIs."),
  11: ("Cannot be checked (evidence against)", "Only 145 animals, 36 usable. Measured 4-28 cows: silent error 0.2% -> 1.4% at fixed 0.58. Model-only extrapolation: 4.9% at 100, 21% at 500."),
  12: ("Supported literally / leaky", "Train/val/test share the same 94 cows, so validation rank-1 0.994 (train_log.csv) is closed-set. train.py uses no test data."),
 }
@@ -85,8 +85,8 @@ for i, c in enumerate(cl):
     rows.append([i+1, c["claim"][:95] + ("..." if len(c["claim"]) > 95 else ""), v, e])
 st.append(tbl(rows, [0.6*cm, 5.0*cm, 3.2*cm, 8.7*cm], fs=6.6))
 st.append(Spacer(1, 3))
-st.append(Paragraph("Tally of 13: 4 supported as stated (rows 1, 5, 6, 7); 5 mixed, where the number is real but the conclusion is not (rows 2, 3, 8, 10, 13); "
-                    "2 contradicted (rows 4, 9); 2 cannot be checked (rows 11, 12). "
+st.append(Paragraph("Tally of 13: 4 supported as stated (rows 1, 5, 6, 7); 6 mixed, where the number is real but the conclusion is not (rows 2, 3, 8, 9, 10, 13); "
+                    "1 contradicted (row 4); 2 cannot be checked (rows 11, 12). Row 9's '<2% false matches' is true for pairs of seen cows and false for the gate. "
                     "model.pt is not in the kit, so we also cannot prove that the provided embeddings came from these weights "
                     "(stated as a limit, not as a finding).", S))
 st.append(PageBreak())
@@ -146,6 +146,16 @@ st += [Paragraph("Leakage in the vendor split (measured)", H2),
                  "61.6% of test images have the same cow in the same video in train; and 2.7% of genuine verification pairs come from the same video. "
                  "Of 145 animals, 51 were never in training. With the vendor's own 0.28 threshold, all 2,376 probes of those 51 animals were accepted as some registered cow "
                  "(rate 1.0 in the closed first look), which is why the vendor threshold is not usable.", B)]
+pcl = json.load(open(O / "step8_per_cow_lighting.json"))
+bb = pcl["by_brightness"]; pcw = pcl["per_cow"]
+st += [Paragraph("Averages hide weak cows, and dim images are harder", H2),
+       Paragraph(f"At tau 0.58 (herd 20, 200 draws, 36 cows) a registered cow is logged correctly without help {100*pcw['auto_ok_mean']:.0f}% of the time on average, "
+                 f"but the worst cow only {100*pcw['auto_ok_min']:.0f}% and {100*pcw['share_below_70pct']:.0f}% of cows are below 70% (per_cow.csv). "
+                 "Strangers are accepted unevenly: cow_060 42% and cow_090 24% of the time, because they are look-alikes of each other (cross-similarity 0.52 vs 0.76 within; not a duplicate id), against about 8% overall. "
+                 "Lighting: all images are indoor and taken 12:00-15:xx, so the vendor's pasture claim cannot be tested. By brightness third, correct auto-log is "
+                 f"{100*bb['low']['auto_ok']['point']:.0f}% ({100*bb['low']['auto_ok']['lo']:.0f}-{100*bb['low']['auto_ok']['hi']:.0f}) dark, {100*bb['mid']['auto_ok']['point']:.0f}% mid, "
+                 f"{100*bb['high']['auto_ok']['point']:.0f}% ({100*bb['high']['auto_ok']['lo']:.0f}-{100*bb['high']['auto_ok']['hi']:.0f}) bright. "
+                 "The intervals overlap and brightness is mixed up with which cow and day, so this is a hint to check on the farm, not a finding.", B)]
 st.append(PageBreak())
 
 # ---------------- PAGE 4 ----------------
@@ -169,8 +179,8 @@ st.append(Paragraph("*Model-only extrapolation assuming each registered cow is a
                     "Measured range is 4-28 cows. The 500-cow claim is therefore unsupported and probably false at a fixed threshold.", S))
 st += [Paragraph("Expectations and limits", H2),
        Paragraph("For a herd near 20: about 8 in 10 passages logged correctly without help, about 2 in 10 sent to a person, about 1 in 100 logged as the wrong cow (cow-level 95% CI 0.5-1.8%; a single herd can range 0-3.9%). "
-                 "Limits: 36 cows only, one farm, two months, the 5% stranger share and 1% target are assumptions, tau from 8 calibration cows is noisy, and per-cow accuracy varies (a few cows are much worse than the average). "
-                 "Per-cow accuracy tables and a time-of-day lighting check were not produced because the data kit was not available in the session that built this report; they are listed under next steps.", B)]
+                 "Limits: 36 cows only, one farm, two months, the 5% stranger share and 1% target are assumptions, tau from 8 calibration cows is noisy, and a few cows are much worse than the average. "
+                 "The weights (model.pt) are not in the kit, so we audit the model through its embeddings and cannot test the network itself (for example by perturbing images).", B)]
 st.append(PageBreak())
 
 # ---------------- PAGE 5: MEMO ----------------

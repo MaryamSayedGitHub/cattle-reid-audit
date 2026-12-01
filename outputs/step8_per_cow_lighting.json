@@ -1,0 +1,239 @@
+{
+ "settings": {
+  "tau": 0.58,
+  "draws": 200,
+  "herd_size": 20,
+  "pool": 36
+ },
+ "capture_hours": {
+  "12": 1861,
+  "13": 3746,
+  "14": 1137,
+  "15": 7
+ },
+ "brightness_percentiles": {
+  "min": 32.7,
+  "p25": 72.8,
+  "median": 100.0,
+  "p75": 133.3,
+  "max": 204.3
+ },
+ "brightness_tercile_edges": [
+  80.7,
+  121.8
+ ],
+ "gap_tercile_edges": [
+  4.7,
+  10.6
+ ],
+ "per_cow": {
+  "n_cows": 36,
+  "auto_ok_mean": 0.841,
+  "auto_ok_median": 0.903,
+  "auto_ok_min": 0.512,
+  "share_below_50pct": 0.0,
+  "share_below_70pct": 0.25,
+  "worst5": [
+   {
+    "animal": "cow_053",
+    "as_registered_auto_ok": 0.512,
+    "as_registered_wrong": 0.026,
+    "as_stranger_accepted": 0.021
+   },
+   {
+    "animal": "cow_139",
+    "as_registered_auto_ok": 0.524,
+    "as_registered_wrong": 0.017,
+    "as_stranger_accepted": 0.046
+   },
+   {
+    "animal": "cow_076",
+    "as_registered_auto_ok": 0.566,
+    "as_registered_wrong": 0.0,
+    "as_stranger_accepted": 0.0
+   },
+   {
+    "animal": "cow_044",
+    "as_registered_auto_ok": 0.566,
+    "as_registered_wrong": 0.0,
+    "as_stranger_accepted": 0.0
+   },
+   {
+    "animal": "cow_055",
+    "as_registered_auto_ok": 0.594,
+    "as_registered_wrong": 0.001,
+    "as_stranger_accepted": 0.072
+   }
+  ],
+  "highest_stranger_accept": [
+   {
+    "animal": "cow_060",
+    "as_stranger_accepted": 0.417
+   },
+   {
+    "animal": "cow_090",
+    "as_stranger_accepted": 0.239
+   },
+   {
+    "animal": "cow_083",
+    "as_stranger_accepted": 0.151
+   },
+   {
+    "animal": "cow_118",
+    "as_stranger_accepted": 0.131
+   },
+   {
+    "animal": "cow_013",
+    "as_stranger_accepted": 0.08
+   }
+  ]
+ },
+ "by_brightness": {
+  "low": {
+   "auto_ok": {
+    "point": 0.7829,
+    "lo": 0.7022,
+    "hi": 0.8636
+   },
+   "wrong_cow": {
+    "point": 0.0137,
+    "lo": 0.0066,
+    "hi": 0.0218
+   },
+   "to_person": {
+    "point": 0.2034,
+    "lo": 0.1273,
+    "hi": 0.2825
+   },
+   "stranger_accepted": {
+    "point": 0.0838,
+    "lo": 0.0308,
+    "hi": 0.1502
+   },
+   "n_known_probes": 40350,
+   "n_stranger_probes": 16158
+  },
+  "mid": {
+   "auto_ok": {
+    "point": 0.8779,
+    "lo": 0.8098,
+    "hi": 0.9305
+   },
+   "wrong_cow": {
+    "point": 0.0,
+    "lo": 0.0,
+    "hi": 0.0
+   },
+   "to_person": {
+    "point": 0.1221,
+    "lo": 0.0695,
+    "hi": 0.1902
+   },
+   "stranger_accepted": {
+    "point": 0.0067,
+    "lo": 0.0007,
+    "hi": 0.0146
+   },
+   "n_known_probes": 26323,
+   "n_stranger_probes": 10208
+  },
+  "high": {
+   "auto_ok": {
+    "point": 0.9244,
+    "lo": 0.8354,
+    "hi": 0.9795
+   },
+   "wrong_cow": {
+    "point": 0.0017,
+    "lo": 0.0,
+    "hi": 0.0058
+   },
+   "to_person": {
+    "point": 0.074,
+    "lo": 0.0205,
+    "hi": 0.158
+   },
+   "stranger_accepted": {
+    "point": 0.0178,
+    "lo": 0.004,
+    "hi": 0.0329
+   },
+   "n_known_probes": 29882,
+   "n_stranger_probes": 12372
+  }
+ },
+ "by_brightness_gap_to_enrolment": {
+  "low": {
+   "auto_ok": {
+    "point": 0.8511,
+    "lo": 0.7932,
+    "hi": 0.9005
+   },
+   "wrong_cow": {
+    "point": 0.0068,
+    "lo": 0.0015,
+    "hi": 0.0131
+   },
+   "to_person": {
+    "point": 0.1421,
+    "lo": 0.0971,
+    "hi": 0.1959
+   },
+   "stranger_accepted": {
+    "point": 0.0467,
+    "lo": 0.0152,
+    "hi": 0.0907
+   },
+   "n_known_probes": 32433,
+   "n_stranger_probes": 13035
+  },
+  "mid": {
+   "auto_ok": {
+    "point": 0.8801,
+    "lo": 0.8301,
+    "hi": 0.925
+   },
+   "wrong_cow": {
+    "point": 0.0078,
+    "lo": 0.0021,
+    "hi": 0.0159
+   },
+   "to_person": {
+    "point": 0.1121,
+    "lo": 0.0697,
+    "hi": 0.1596
+   },
+   "stranger_accepted": {
+    "point": 0.0476,
+    "lo": 0.0247,
+    "hi": 0.0777
+   },
+   "n_known_probes": 32251,
+   "n_stranger_probes": 12997
+  },
+  "high": {
+   "auto_ok": {
+    "point": 0.8262,
+    "lo": 0.7552,
+    "hi": 0.891
+   },
+   "wrong_cow": {
+    "point": 0.0041,
+    "lo": 0.0,
+    "hi": 0.0097
+   },
+   "to_person": {
+    "point": 0.1697,
+    "lo": 0.1068,
+    "hi": 0.2397
+   },
+   "stranger_accepted": {
+    "point": 0.0326,
+    "lo": 0.0077,
+    "hi": 0.0677
+   },
+   "n_known_probes": 31871,
+   "n_stranger_probes": 12706
+  }
+ }
+}

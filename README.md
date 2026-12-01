@@ -13,6 +13,7 @@ Independent audit of a vendor cattle re-identification model (task CVCY-DBG2).
     uv run python src\check_videos.py
     uv run python src\robustness.py
     uv run python src\check_mislabels.py
+    uv run python src\per_cow_lighting.py
     uv run python report\build_report.py     # needs reportlab: uv add reportlab
 Linux/Mac: `KIT=/path/to/CVCY-DBG2 bash run_all.sh`. Run time: about 1-2 minutes. Seeds are fixed.
 
@@ -28,6 +29,7 @@ Linux/Mac: `KIT=/path/to/CVCY-DBG2 bash run_all.sh`. Run time: about 1-2 minutes
 | src/run_protocol.py | 500 random animal-level splits, threshold choice, uncertainty, figures |
 | src/check_videos.py | shows the 839 multi-animal videos are multi-cow clips (not label errors); same-cow-same-video leakage |
 | src/check_mislabels.py | image-level label scan: 1 strong mislabel candidate (img_01714) |
+| src/per_cow_lighting.py | per-cow accuracy table and brightness (lighting proxy) check, cow-level bootstrap |
 | src/robustness.py | repeats the protocol with 5 different time-window settings |
 | src/herd_growth.py | herd size 4..28 + labelled extrapolation + figure |
 | report/build_report.py | builds report/audit_report.pdf (4 pages + 1-page memo) from outputs/ |

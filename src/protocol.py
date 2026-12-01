@@ -64,7 +64,8 @@ def score(emb, pool, registered, known_probe_idx, stranger_animals, stranger_win
     S = emb[pi] @ emb[gi].T
     best, top = S.max(1), gl[S.argmax(1)]
     known = np.arange(len(pi)) < len(ki)
-    return dict(best=best, known=known, correct=known & (top == pl), animal=pl)
+    return dict(best=best, known=known, correct=known & (top == pl), animal=pl,
+                idx=pi, gal_idx=gi, gal_lab=gl)   # idx/gal_idx/gal_lab added for per-cow and lighting analysis (no effect on numbers)
 
 
 def curves(sc, s=STRANGER_SHARE, grid=GRID):
