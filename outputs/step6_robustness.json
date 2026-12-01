@@ -1,0 +1,162 @@
+{
+  "main": {
+    "cutoff": "2020-02-16",
+    "gap": 5,
+    "probe_split": "2020-03-01",
+    "pool": 36,
+    "herd": 20,
+    "tau_median": 0.58,
+    "tau_range": [
+      0.46,
+      0.64
+    ],
+    "silent": {
+      "point": 0.0107,
+      "lo": 0.0046,
+      "hi": 0.0173
+    },
+    "review": {
+      "point": 0.1812,
+      "lo": 0.1341,
+      "hi": 0.2362
+    },
+    "auto_correct": {
+      "point": 0.8081,
+      "lo": 0.7502,
+      "hi": 0.8589
+    },
+    "false_accept": {
+      "point": 0.0757,
+      "lo": 0.0446,
+      "hi": 0.1107
+    }
+  },
+  "earlier cutoff": {
+    "cutoff": "2020-02-13",
+    "gap": 5,
+    "probe_split": "2020-03-01",
+    "pool": 27,
+    "herd": 11,
+    "tau_median": 0.495,
+    "tau_range": [
+      0.4098,
+      0.64
+    ],
+    "silent": {
+      "point": 0.0117,
+      "lo": 0.0055,
+      "hi": 0.0186
+    },
+    "review": {
+      "point": 0.1253,
+      "lo": 0.0803,
+      "hi": 0.185
+    },
+    "auto_correct": {
+      "point": 0.8631,
+      "lo": 0.8031,
+      "hi": 0.9087
+    },
+    "false_accept": {
+      "point": 0.1238,
+      "lo": 0.0762,
+      "hi": 0.1752
+    }
+  },
+  "later cutoff": {
+    "cutoff": "2020-02-19",
+    "gap": 5,
+    "probe_split": "2020-03-02",
+    "pool": 36,
+    "herd": 20,
+    "tau_median": 0.53,
+    "tau_range": [
+      0.44,
+      0.6303
+    ],
+    "silent": {
+      "point": 0.0122,
+      "lo": 0.006,
+      "hi": 0.019
+    },
+    "review": {
+      "point": 0.1181,
+      "lo": 0.0942,
+      "hi": 0.1492
+    },
+    "auto_correct": {
+      "point": 0.8696,
+      "lo": 0.8376,
+      "hi": 0.8952
+    },
+    "false_accept": {
+      "point": 0.119,
+      "lo": 0.0727,
+      "hi": 0.1699
+    }
+  },
+  "longer gap": {
+    "cutoff": "2020-02-16",
+    "gap": 9,
+    "probe_split": "2020-03-02",
+    "pool": 36,
+    "herd": 20,
+    "tau_median": 0.55,
+    "tau_range": [
+      0.4698,
+      0.6303
+    ],
+    "silent": {
+      "point": 0.0154,
+      "lo": 0.0059,
+      "hi": 0.0269
+    },
+    "review": {
+      "point": 0.1569,
+      "lo": 0.1164,
+      "hi": 0.2041
+    },
+    "auto_correct": {
+      "point": 0.8278,
+      "lo": 0.7751,
+      "hi": 0.8734
+    },
+    "false_accept": {
+      "point": 0.0982,
+      "lo": 0.0583,
+      "hi": 0.1408
+    }
+  },
+  "probe split earlier": {
+    "cutoff": "2020-02-16",
+    "gap": 5,
+    "probe_split": "2020-02-27",
+    "pool": 39,
+    "herd": 23,
+    "tau_median": 0.59,
+    "tau_range": [
+      0.4898,
+      0.65
+    ],
+    "silent": {
+      "point": 0.0137,
+      "lo": 0.0055,
+      "hi": 0.0236
+    },
+    "review": {
+      "point": 0.202,
+      "lo": 0.1517,
+      "hi": 0.2575
+    },
+    "auto_correct": {
+      "point": 0.7843,
+      "lo": 0.7258,
+      "hi": 0.836
+    },
+    "false_accept": {
+      "point": 0.0854,
+      "lo": 0.0477,
+      "hi": 0.1276
+    }
+  }
+}

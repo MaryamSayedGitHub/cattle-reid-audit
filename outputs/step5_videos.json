@@ -1,0 +1,27 @@
+{
+  "videos": 2492,
+  "multi_animal_videos": 839,
+  "animals_per_video": {
+    "1": 1653,
+    "2": 648,
+    "3": 147,
+    "4": 32,
+    "5": 8,
+    "6": 2,
+    "7": 2
+  },
+  "videos_with_several_timestamps": 0,
+  "videos_spanning_two_dates": 0,
+  "diff_animal_pairs_in_same_video": {
+    "n": 6928,
+    "median": 0.002,
+    "max": 0.669,
+    "share_above_0_8": 0.0
+  },
+  "same_animal_pairs_in_same_video": {
+    "n": 3748,
+    "median": 0.897
+  },
+  "random_diff_animal_pairs_median": -0.009,
+  "vendor_test_same_cow_same_video_in_train": 0.6164
+}

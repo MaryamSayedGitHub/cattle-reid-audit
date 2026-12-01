@@ -25,7 +25,8 @@
     "n_test_videos": 544,
     "test_videos_also_in_train": 385,
     "test_dates": 27,
-    "train_dates": 27
+    "train_dates": 27,
+    "test_images_same_cow_same_video_in_train": 0.6164
   },
   "genuine_pairs_from_same_video": 0.0268,
   "unseen": {
