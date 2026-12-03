@@ -6,7 +6,8 @@
     "eer": 0.0017,
     "eer_threshold": 0.2751,
     "genuine": 2533,
-    "impostor": 212963
+    "impostor": 212963,
+    "pair_fpr_at_0_28": 0.00158
   },
   "vendor_reported": {
     "test_images": 657,

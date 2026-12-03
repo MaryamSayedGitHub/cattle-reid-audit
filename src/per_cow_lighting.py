@@ -1,6 +1,6 @@
 """Step 8: (a) per-cow accuracy (averages hide weak cows)  (b) lighting check.
 
-python per_cow_lighting.py -> outputs/step8_per_cow_lighting.json, outputs/per_cow.csv, figures/per_cow.png
+python per_cow_lighting.py -> outputs/step8_per_cow_lighting.json, outputs/per_cow.csv, figures/per_cow_lighting.png
 
 Lighting: all images were taken 12:00-15:xx (no morning/evening/night/outdoor), so time of day cannot test
 the vendor's lighting claim. As a proxy we use image brightness (mean grey level), which varies 4x in the data.
@@ -16,9 +16,9 @@ import pandas as pd
 from PIL import Image
 
 import protocol as P
-from load import KIT, OUT, load
+from load import KIT, OUT, final_tau, load
 
-TAU, N_DRAWS, N_C, N_T = 0.58, 200, 8, 8
+TAU, N_DRAWS, N_C, N_T = final_tau(), 200, 8, 8      # TAU comes from run_protocol.py, not retyped
 meta, emb, splits, _ = load()
 
 # ---- brightness of every image (proxy for lighting) ----
@@ -108,10 +108,8 @@ res = dict(
 json.dump(res, open(OUT / "step8_per_cow_lighting.json", "w"), indent=1)
 
 fig, ax = plt.subplots(1, 2, figsize=(11, 3.8))
-ax[0].hist(ok_pc, bins=12, color="#4a7ebb"); ax[0].set_xlabel("share of a cow's passages logged correctly without help (tau 0.58)")
+ax[0].hist(ok_pc, bins=12, color="#4a7ebb"); ax[0].set_xlabel("share of a cow's passages logged correctly without help (tau " + str(TAU) + ")")
 ax[0].set_ylabel("number of cows"); ax[0].set_title(f"Per-cow accuracy ({len(ok_pc)} cows)")
-for k, (nm, key) in enumerate([("brightness", "by_brightness"), ("gap to enrolment", "by_brightness_gap_to_enrolment")]):
-    pass
 x = np.arange(3); w = 0.38
 for off, key, lab in [(-w / 2, "by_brightness", "probe brightness"), (w / 2, "by_brightness_gap_to_enrolment", "brightness gap to enrolment")]:
     v = [res[key][b]["auto_ok"] for b in names]

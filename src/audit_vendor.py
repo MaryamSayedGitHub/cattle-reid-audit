@@ -2,7 +2,6 @@
 import json
 
 import numpy as np
-import pandas as pd
 from sklearn.metrics import roc_curve
 
 from load import KIT, OUT, load
@@ -30,6 +29,7 @@ res["reproduced"] = dict(
     rank1=round(rank1, 4), eer=round(float((fpr[i] + 1 - tpr[i]) / 2), 4),
     eer_threshold=round(float(thr[i]), 4),
     genuine=int(same.sum()), impostor=int((~same).sum()))
+res["reproduced"]["pair_fpr_at_0_28"] = round(float((sims[iu][~same] >= 0.28).mean()), 5)   # vendor "false matches" at its 0.28, pair level
 res["vendor_reported"] = json.load(open(KIT / "vendor" / "eval_output.json"))
 
 # ---- 2. Overlap of animals / videos / dates between train and test ----

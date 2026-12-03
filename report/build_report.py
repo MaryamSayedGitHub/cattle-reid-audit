@@ -5,7 +5,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import cm
 from reportlab.lib import colors
 from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
-                                Image, PageBreak, KeepTogether)
+                                Image, PageBreak)
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 
@@ -18,11 +18,16 @@ pdfmetrics.registerFont(TTFont("DVB", str(FD / "DejaVuSans-Bold.ttf")))
 pdfmetrics.registerFontFamily("DV", normal="DV", bold="DVB")
 
 p3 = json.load(open(O / "step3_protocol.json"))
+p1 = json.load(open(O / "step1_vendor_audit.json"))
 p4 = json.load(open(O / "step4_herd_growth.json"))
 p6 = json.load(open(O / "step6_robustness.json"))
 bs = p3["main"]["animal_bootstrap"]; vd = p3["main"]["vendor_threshold_0_28_on_test"]
-pct = lambda d, k="point": f"{100*d[k]:.1f}%"
-ci = lambda d: f"{100*d['lo']:.1f}-{100*d['hi']:.1f}%"
+from decimal import Decimal, ROUND_HALF_UP
+def r1(x):
+    """x (a share) -> percent with 1 decimal, rounded half-up so the same value is always printed the same way."""
+    return Decimal(str(round(100 * x, 6))).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+pct = lambda d, k="point": f"{r1(d[k])}%"
+ci = lambda d: f"{r1(d['lo'])}-{r1(d['hi'])}%"
 
 ss = getSampleStyleSheet()
 B = ParagraphStyle("B", parent=ss["Normal"], fontName="DV", fontSize=8.2, leading=10.4)
@@ -67,14 +72,14 @@ rows = [["#", "Vendor claim", "Verdict", "Key evidence"]]
 cl = list(csv.DictReader(open(O / "claims.csv", encoding="utf-8")))
 short = {
  0: ("Supported (capability); breed not checkable", "embed.py: one image -> one 256-d embedding, no tag input. Breed absent from metadata."),
- 1: ("Number supported / contradicted as evidence for new cows", f"Re-run rank-1 = 0.997, but gallery = train images of the same 94 cows. Fair protocol: rank-1 among registered 97.9% (93.8-100%), median best-match similarity ~0.70 vs 0.94."),
+ 1: ("Number supported / contradicted as evidence for new cows", "Re-run rank-1 = 0.997, but gallery = train images of the same 94 cows. Fair protocol: rank-1 among registered 97.9% (93.8-100%), median best-match similarity ~0.70 vs 0.94."),
  2: ("Number supported / misleading", "EER 0.0017 reproduced (2,533 genuine / 212,963 impostor pairs), but test-vs-test of seen animals, no strangers, threshold set on test."),
  3: ("Contradicted", "prepare_data.py line 27 splits images, docstring says animals. 94/94 test cows in train; 27/27 dates shared; 61.6% same cow+video in train."),
  4: ("Supported", "splits.csv: 3,061 train images, 94 animals."),
  5: ("Supported (counts)", "657 test images / 94 animals, but the same 94 as training."),
  6: ("Supported", "model.py, config.yaml: ResNet-50, ArcFace, 256-d, L2-norm, cosine."),
- 7: ("Arithmetic supported / contradicted as operating point", f"0.28 = rounded test-set EER point. Strangers accepted {100*vd['false_accept']['median']:.0f}% ({ci({'lo':vd['false_accept']['lo'],'hi':vd['false_accept']['hi']})}); silent error {100*vd['silent']['median']:.1f}% at 5% strangers."),
- 8: ("True for seen-cow pairs; contradicted for the gate system", "Pair FPR at 0.28 recomputed = 0.158%, so <2% holds for pairs of seen cows. With strangers: silent error 6.4% of passages (4.3-10.2%), grows with herd size."),
+ 7: ("Arithmetic supported / contradicted as operating point", f"0.28 = rounded test-set EER point. Strangers accepted {100*vd['false_accept']['median']:.0f}% ({ci({'lo':vd['false_accept']['lo'],'hi':vd['false_accept']['hi']})}); silent error {r1(vd['silent']['median'])}% at 5% strangers."),
+ 8: ("True for seen-cow pairs; contradicted for the gate system", f"Pair FPR at 0.28 recomputed = {100*p1['reproduced']['pair_fpr_at_0_28']:.3f}%, so <2% holds for pairs of seen cows. With strangers: silent error {pct(vd['silent'], 'median')} of passages ({ci(vd['silent'])}), grows with herd size."),
  9: ("Supported (partly)", "Rank-1 among registered: 86.9% with 1 enrolment image, 95.6% with 3, 96.4% with 5, 97.9% with 10. Identification is easy, rejecting strangers is hard."),
  10: ("Cannot be checked (outdoor); weak hint dim images do worse", "All images indoor, 12:00-15:xx, no metadata. Brightness proxy: correct auto-log 78% (70-86) darkest third vs 92% (84-98) brightest; overlapping CIs."),
  11: ("Cannot be checked (evidence against)", "Only 145 animals, 36 usable. Measured 4-28 cows: silent error 0.2% -> 1.4% at fixed 0.58. Model-only extrapolation: 4.9% at 100, 21% at 500."),
@@ -106,8 +111,8 @@ st.append(tbl(rows, [6.4*cm, 11.1*cm], fs=7))
 st += [Paragraph("Results at the chosen threshold (36 never-trained cows, herd of 20, cow-level bootstrap, 95% CI)", H2)]
 rows = [["Measure", "Vendor tau 0.28", "Our tau 0.58"],
  ["Stranger logged as a registered cow", f"{100*vd['false_accept']['median']:.0f}% ({ci(vd['false_accept'])})", f"{pct(bs['false_accept'])} ({ci(bs['false_accept'])})"],
- ["Silent wrong-cow log (% of passages, 5% strangers)", f"{100*vd['silent']['median']:.1f}% ({ci(vd['silent'])})", f"{pct(bs['silent'])} ({ci(bs['silent'])})"],
- ["Sent to a person", f"{100*vd['review']['median']:.1f}%", f"{pct(bs['review'])} ({ci(bs['review'])})"],
+ ["Silent wrong-cow log (% of passages, 5% strangers)", f"{r1(vd['silent']['median'])}% ({ci(vd['silent'])})", f"{pct(bs['silent'])} ({ci(bs['silent'])})"],
+ ["Sent to a person", f"{r1(vd['review']['median'])}%", f"{pct(bs['review'])} ({ci(bs['review'])})"],
  ["Correct automatic log", "not reported", f"{pct(bs['auto_correct'])} ({ci(bs['auto_correct'])})"]]
 st.append(tbl(rows, [7.5*cm, 5*cm, 5*cm], fs=7.2))
 st.append(Paragraph("Vendor-threshold intervals are the 2.5-97.5% range across the 500 random splits; our-threshold intervals are the cow-level bootstrap.", S))
@@ -165,15 +170,23 @@ st += [Paragraph("5. Threshold choice and what to expect", H1),
                  "It was then scored on a different set of 8 test strangers and on later-date images of the registered cows, so the number is not tuned on what it is scored on. "
                  "The 1% target is our assumption and must be agreed with the farm.", B),
        img("threshold_tradeoff.png", 7.6*cm)]
-rows = [["Threshold (herd about 20)", "Silent error", "Sent to a person"],
-        ["0.55", "1.13%", "14%"], ["0.58 (chosen)", "0.84%", "19.5%"], ["0.62", "0.35%", "28%"], ["0.70", "0.13%", "54%"]]
+ft = p3["fixed_tau_table_herd20_mean_over_draws"]      # computed by run_protocol.py (mean test curves over 500 draws)
+rows = [["Threshold (herd about 20)", "Silent error", "Sent to a person"]] + \
+       [[f"{float(t):.2f}" + (" (chosen)" if abs(float(t) - p3["final_tau"]["median_of_draws"]) < 1e-9 else ""),
+         f"{100*ft[t]['silent']:.2f}%", f"{r1(ft[t]['review'])}%"] for t in ("0.55", "0.58", "0.62", "0.7")]
 st.append(tbl(rows, [5*cm, 3.5*cm, 3.5*cm], fs=7.2))
-st.append(Paragraph("Fixed-tau runs over all splits; the 1.07% in section 3 is per-draw calibration, which is noisier.", S))
+st.append(Paragraph("Fixed-tau runs over all splits; the 1.07% in section 3 is per-draw calibration, which is noisier. "
+                    "The silent error at fixed 0.58 for a herd of 20 appears as 1.0% (herd-growth table), 0.9% (rule table) and 0.84% (this table): "
+                    "three Monte-Carlo designs with different seeds, strangers and herd draws, so differences of up to 0.2 points are sampling noise.", S))
 st += [Paragraph("Herd growth: more cows means more chances of a wrong match", H2),
        img("herd_growth.png", 11.2*cm)]
+tau_f = p3["final_tau"]["median_of_draws"]
+ex = p4["extrapolation_MODEL_ONLY"]["silent_at_fixed_tau"]; tn = p4["tau_needed_for_1pct_silent"]
+share = lambda x: f"{r1(x)}%" if x < 0.1 else f"{100*x:.0f}%"
 rows = [["Herd size", "4", "12", "20", "28", "50*", "100*", "200*", "500*"],
-        ["Silent error at fixed tau 0.58", "0.2%", "0.6%", "1.0%", "1.4%", "2.5%", "4.9%", "9.5%", "21%"],
-        ["Tau needed for 1% silent (in-sample, descriptive)", "0.42", "0.53", "0.59", "0.60", "higher", "higher", "higher", "higher"]]
+        [f"Silent error at fixed tau {tau_f}"] + [share(p4["measured"][str(n)]["silent"]["mean"]) for n in (4, 12, 20, 28)]
+                                               + [share(ex[str(n)]["silent"]) for n in (50, 100, 200, 500)],
+        ["Tau needed for 1% silent (in-sample, descriptive)"] + [f"{tn[str(n)]:.2f}" for n in (4, 12, 20, 28)] + ["higher"] * 4]
 st.append(tbl(rows, [4.6*cm]+[1.6*cm]*8, fs=7))
 st.append(Paragraph("*Model-only extrapolation assuming each registered cow is an independent chance of a look-alike. It is not a measurement; real herds may contain relatives or similar patterns. "
                     "Measured range is 4-28 cows. The 500-cow claim is therefore unsupported and probably false at a fixed threshold.", S))
@@ -183,16 +196,16 @@ cc1 = t9["cow_disjoint_crosscheck"]["silent_error"]; cc5 = mv["cow_disjoint_cros
 st += [Paragraph("A threshold rule instead of one number (tau_rule.py)", H2)]
 rows = [["Herd size N", "4", "8", "12", "16", "20"],
         ["Rule tau = %.2f + %.3f*ln(N)" % (rl["a"], rl["b"])] + [f"{v1[str(n)]['tau_rule']:.2f}" for n in (4, 8, 12, 16, 20)],
-        ["Silent error, rule (test window)"] + [f"{100*v1[str(n)]['rule']['silent']['mean']:.1f}%" for n in (4, 8, 12, 16, 20)],
+        ["Silent error, rule (test window)"] + [f"{r1(v1[str(n)]['rule']['silent']['mean'])}%" for n in (4, 8, 12, 16, 20)],
         ["Sent to a person, rule"] + [f"{100*v1[str(n)]['rule']['review']['mean']:.0f}%" for n in (4, 8, 12, 16, 20)],
-        ["Silent error, fixed 0.58"] + [f"{100*v1[str(n)]['fixed_058']['silent']['mean']:.1f}%" for n in (4, 8, 12, 16, 20)],
+        ["Silent error, fixed 0.58"] + [f"{r1(v1[str(n)]['fixed_058']['silent']['mean'])}%" for n in (4, 8, 12, 16, 20)],
         ["Sent to a person, fixed 0.58"] + [f"{100*v1[str(n)]['fixed_058']['review']['mean']:.0f}%" for n in (4, 8, 12, 16, 20)]]
 st.append(tbl(rows, [5.4*cm]+[2.4*cm]*5, fs=7))
 st.append(Paragraph(
     "Fitted on the calibration window only (early probes + 8 calibration strangers), scored on the later window with 8 different strangers (300 draws; ranges in step9_tau_rule.json). "
-    f"Cow-disjoint cross-check (fit on 18 cows, score on the other 18; 20 splits; herds 4-10): silent error {100*cc1['4']['rule']['mean']:.1f}-{100*cc1['10']['rule']['mean']:.1f}%, so the rule is optimistic on unseen cows. "
+    f"Cow-disjoint cross-check (fit on 18 cows, score on the other 18; 20 splits; herds 4-10): silent error {r1(cc1['4']['rule']['mean'])}-{r1(cc1['10']['rule']['mean'])}%, so the rule is optimistic on unseen cows. "
     f"A 0.5%-target variant (tau = {mv['a']:.2f} + {mv['b']:.3f}*ln(N), added after seeing the cross-check, so a choice and not a blind test) gives "
-    f"{100*cc5['4']['rule']['mean']:.1f}-{100*cc5['10']['rule']['mean']:.1f}% there, with {100*cc5['4']['review']['mean']:.0f}-{100*cc5['10']['review']['mean']:.0f}% of passages sent to a person. "
+    f"{r1(cc5['4']['rule']['mean'])}-{r1(cc5['10']['rule']['mean'])}% there, with {100*cc5['4']['review']['mean']:.0f}-{100*cc5['10']['review']['mean']:.0f}% of passages sent to a person. "
     f"Above 20 cows the rule is NOT validated (it would ask for {rl['extrapolated_NOT_VALIDATED']['28']:.2f} at 28, {rl['extrapolated_NOT_VALIDATED']['100']:.2f} at 100 cows, which would send most passages to a person).", S))
 st += [Paragraph("Expectations and limits", H2),
        Paragraph("For a herd near 20: about 8 in 10 passages logged correctly without help, about 2 in 10 sent to a person, about 1 in 100 logged as the wrong cow (cow-level 95% CI 0.5-1.8%; a single herd can range 0-3.9%). "

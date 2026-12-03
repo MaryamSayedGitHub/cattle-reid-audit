@@ -1,0 +1,104 @@
+"""Every key number printed in the report must equal the value in outputs/*.json it claims to come from.
+Each check finds a numeric phrase in the PDF text and compares it with a SPECIFIC JSON value (tolerance = rounding).
+A stale or mistyped number in report/build_report.py makes the test fail."""
+import json
+import pathlib
+import re
+
+import pytest
+from pypdf import PdfReader
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+PDF = ROOT / "report" / "audit_report.pdf"
+
+
+@pytest.fixture(scope="module")
+def text():
+    if not PDF.is_file():
+        pytest.skip("report not built: run `uv run python run_all.py`")
+    return re.sub(r"\s+", " ", " ".join(p.extract_text() for p in PdfReader(PDF).pages))
+
+
+@pytest.fixture(scope="module")
+def J(outputs):
+    return outputs
+
+
+def grab(pattern, text):
+    m = re.search(pattern, text)
+    assert m, f"phrase not found in the report: /{pattern}/"
+    return [float(x) for x in m.groups()]
+
+
+def close(found, expected, tol):
+    assert len(found) == len(expected)
+    for f, e in zip(found, expected):
+        assert abs(f - e) <= tol, f"report says {f}, outputs say {e}"
+
+
+def test_report_has_five_pages():
+    assert len(PdfReader(PDF).pages) == 5
+
+
+def test_headline_silent_and_review(text, J):
+    bs = J["step3_protocol"]["main"]["animal_bootstrap"]
+    close(grab(r"wrong-cow rate falls to ([\d.]+)% of passages \(([\d.]+)-([\d.]+)%\)", text),
+          [100 * bs["silent"][k] for k in ("point", "lo", "hi")], 0.051)
+    close(grab(r"about ([\d.]+)% of passages sent to a person", text), [100 * bs["review"]["point"]], 0.051)
+
+
+def test_vendor_threshold_numbers(text, J):
+    vd = J["step3_protocol"]["main"]["vendor_threshold_0_28_on_test"]
+    close(grab(r"silent error ([\d.]+)% of passages \(([\d.]+)-([\d.]+)%\), grows", text),
+          [100 * vd["silent"][k] for k in ("median", "lo", "hi")], 0.051)
+    close(grab(r"silent error ([\d.]+)% at 5% strangers", text), [100 * vd["silent"]["median"]], 0.051)
+    close(grab(r"Strangers accepted ([\d.]+)% \(([\d.]+)-([\d.]+)%\)", text),
+          [100 * vd["false_accept"][k] for k in ("median", "lo", "hi")], 0.51)
+
+
+def test_pair_fpr_is_computed_not_typed(text, J):
+    close(grab(r"Pair FPR at 0\.28 recomputed = ([\d.]+)%", text), [100 * J["step1_vendor_audit"]["reproduced"]["pair_fpr_at_0_28"]], 0.0006)
+
+
+def test_enrolment_images_numbers(text, J):
+    g = J["step3_protocol"]["enrolment_images_sweep"]
+    close(grab(r"rank-1 among registered ([\d.]+)% \(([\d.]+)-([\d.]+)%\)", text),
+          [100 * g["10"]["rank1_known"][k] for k in ("median", "lo", "hi")], 0.051)
+    close(grab(r"([\d.]+)% with 1 enrolment image, ([\d.]+)% with 3, ([\d.]+)% with 5, ([\d.]+)% with 10", text),
+          [100 * g[n]["rank1_known"]["median"] for n in ("1", "3", "5", "10")], 0.051)
+
+
+def test_leakage_numbers(text, J):
+    close(grab(r"([\d.]+)% same cow\+video in train", text), [100 * J["step1_vendor_audit"]["leakage"]["test_images_same_cow_same_video_in_train"]], 0.051)
+    assert J["step1_vendor_audit"]["leakage"]["test_animals_also_in_train"] == "94/94" and "94/94" in text
+
+
+def test_herd_growth_numbers(text, J):
+    p4 = J["step4_herd_growth"]
+    close(grab(r"Measured 4-28 cows: silent error ([\d.]+)% -> ([\d.]+)% at fixed ([\d.]+)\. Model-only extrapolation: ([\d.]+)% at 100, ([\d.]+)% at 500", text),
+          [100 * p4["measured"]["4"]["silent"]["mean"], 100 * p4["measured"]["28"]["silent"]["mean"], p4["tau"],
+           100 * p4["extrapolation_MODEL_ONLY"]["silent_at_fixed_tau"]["100"]["silent"],
+           100 * p4["extrapolation_MODEL_ONLY"]["silent_at_fixed_tau"]["500"]["silent"]], 0.51)
+
+
+def test_chosen_threshold_and_calibration_noise(text, J):
+    p3 = J["step3_protocol"]
+    close(grab(r"median of those thresholds is ([\d.]+) \(draw range ([\d.]+)-([\d.]+)\)", text),
+          [p3["final_tau"]["median_of_draws"], p3["main"]["tau_per_draw"]["lo"], p3["main"]["tau_per_draw"]["hi"]], 0.0051)
+    close(grab(r"tau ranged ([\d.]+)-([\d.]+) across draws", text), [p3["main"]["tau_per_draw"]["lo"], p3["main"]["tau_per_draw"]["hi"]], 0.0051)
+    close(grab(r"A single fixed tau of ([\d.]+) applied to all splits gave ([\d.]+)% silent error, better than per-draw calibration \(([\d.]+)%\)", text),
+          [p3["final_tau"]["median_of_draws"], 100 * p3["fixed_tau_table_herd20_mean_over_draws"]["0.58"]["silent"],
+           100 * J["step6_robustness"]["main"]["silent"]["point"]], 0.051)
+
+
+def test_threshold_table_rows(text, J):
+    ft = J["step3_protocol"]["fixed_tau_table_herd20_mean_over_draws"]
+    for t in ("0.55", "0.62", "0.7"):
+        label = f"{float(t):.2f}"
+        close(grab(rf"{re.escape(label)} ([\d.]+)% ([\d.]+)%", text), [100 * ft[t]["silent"], 100 * ft[t]["review"]], 0.051)
+    close(grab(r"0\.58 \(chosen\) ([\d.]+)% ([\d.]+)%", text), [100 * ft["0.58"]["silent"], 100 * ft["0.58"]["review"]], 0.051)
+
+
+def test_rule_formula_in_report(text, J):
+    r = J["step9_tau_rule"]["rule"]
+    close(grab(r"Rule tau = ([\d.]+) \+ ([\d.]+)\*ln\(N\)", text), [r["a"], r["b"]], 0.0051)

@@ -134,6 +134,11 @@ if __name__ == "__main__":
     res["final_tau"] = dict(median_of_draws=float(np.median(aux["tau"])),
                             from_mean_calibration_curve=P.choose_tau(mean_cal),
                             iqr=[float(np.percentile(aux["tau"], 25)), float(np.percentile(aux["tau"], 75))])
+    # threshold trade-off table (herd about 20): mean of the test-window curves over all draws, at fixed thresholds
+    mean_t = {k: np.mean([c[k] for c in aux["tst"]], 0) for k in aux["tst"][0]}
+    res["fixed_tau_table_herd20_mean_over_draws"] = {
+        str(t): {k: round(P.at(mean_t, t)[k], 4) for k in ("silent", "review", "auto_correct", "false_accept")}
+        for t in (0.50, 0.55, 0.58, 0.60, 0.62, 0.65, 0.70)}
     (OUT / "step3_protocol.json").write_text(json.dumps(res, indent=2))
 
     # ---- figures ----

@@ -10,3 +10,10 @@ dependencies = [
     "reportlab>=5.1.2",
     "scikit-learn>=1.9.1",
 ]
+
+[dependency-groups]
+dev = ["pytest>=8", "pypdf>=5"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "report"]
+testpaths = ["tests"]

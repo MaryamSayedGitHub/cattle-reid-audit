@@ -444,5 +444,49 @@
       0.53,
       0.6
     ]
+  },
+  "fixed_tau_table_herd20_mean_over_draws": {
+    "0.5": {
+      "silent": 0.0208,
+      "review": 0.079,
+      "auto_correct": 0.9002,
+      "false_accept": 0.1556
+    },
+    "0.55": {
+      "silent": 0.0113,
+      "review": 0.1423,
+      "auto_correct": 0.8464,
+      "false_accept": 0.0736
+    },
+    "0.58": {
+      "silent": 0.0084,
+      "review": 0.1949,
+      "auto_correct": 0.7967,
+      "false_accept": 0.045
+    },
+    "0.6": {
+      "silent": 0.0056,
+      "review": 0.2327,
+      "auto_correct": 0.7617,
+      "false_accept": 0.0313
+    },
+    "0.62": {
+      "silent": 0.0035,
+      "review": 0.2826,
+      "auto_correct": 0.7138,
+      "false_accept": 0.0209
+    },
+    "0.65": {
+      "silent": 0.002,
+      "review": 0.3729,
+      "auto_correct": 0.6251,
+      "false_accept": 0.0109
+    },
+    "0.7": {
+      "silent": 0.0013,
+      "review": 0.5384,
+      "auto_correct": 0.4603,
+      "false_accept": 0.0039
+    }
   }
 }

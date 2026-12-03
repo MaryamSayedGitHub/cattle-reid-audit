@@ -9,12 +9,12 @@ How (no tuning on the data it is scored on):
   FIT      per herd size N, pick the smallest tau with silent error <= target on the CALIBRATION window
            (early probes of the herd + 8 calibration strangers), averaged over draws. Fit tau = a + b*ln(N).
   VALIDATE the rule on the TEST window (later probes of the herd + 8 DIFFERENT test strangers), and compare
-           with the single fixed tau of 0.58.
+           with the single fixed tau of run_protocol.py (0.58). NOTE: calibration and validation draws use the same 36 cows
+           (different permutations), so this validation is not cow-disjoint; the cow-disjoint check below is the honest one.
   CROSS-CHECK on cows: split the 36 cows into two disjoint halves; fit on one half, evaluate on the other.
 Silent-error target and stranger share are parameters (TARGET, S), so a changed requirement = changed argument.
 """
 import json
-import sys
 
 import matplotlib
 matplotlib.use("Agg")
@@ -22,12 +22,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import protocol as P
-from load import OUT, load
+from load import OUT, final_tau, load
 
 TARGET, S = P.SILENT_TARGET, P.STRANGER_SHARE
 SIZES = [4, 8, 12, 16, 20]            # N + 8 cal strangers + 8 test strangers <= 36 cows
 N_DRAWS = 300
-FIXED = 0.58
+FIXED = final_tau()                   # the single threshold from run_protocol.py (0.58), compared with the rule
 
 
 def fit_rule(taus_by_n):
@@ -132,7 +132,7 @@ if __name__ == "__main__":
     ns = np.array(SIZES); xs = np.linspace(4, 28, 50)
     ax[0].plot(ns, [cal[n] for n in SIZES], "o", label="calibration thresholds")
     ax[0].plot(xs, [a + b * np.log(x) for x in xs], "-", label=f"rule {a:.2f}{b:+.2f}*ln(N)")
-    ax[0].axhline(FIXED, color="gray", ls=":", label="fixed 0.58"); ax[0].axvline(20.5, color="k", ls="--", lw=.8)
+    ax[0].axhline(FIXED, color="gray", ls=":", label=f"fixed {FIXED}"); ax[0].axvline(20.5, color="k", ls="--", lw=.8)
     ax[0].set_xlabel("registered herd size N"); ax[0].set_ylabel("threshold"); ax[0].legend(fontsize=7); ax[0].set_title("Threshold rule (right of dashed line: not validated)", fontsize=9)
     for k, c in (("rule", "tab:green"), ("fixed_058", "tab:red")):
         m = [main[str(n)][k]["silent"] for n in SIZES]
@@ -145,5 +145,3 @@ if __name__ == "__main__":
         for n in SIZES:
             m = main_all[tgt][str(n)]; print(" N", n, "tau", m["tau_rule"], "silent", m["rule"]["silent"]["mean"], "[%.4f,%.4f]" % (m["rule"]["silent"]["lo"], m["rule"]["silent"]["hi"]), "review", m["rule"]["review"]["mean"], "FA", m["rule"]["false_accept"]["mean"])
         print(" cross-check silent (cow-disjoint):", {n: (v["rule"]["mean"], v["review"]["mean"]) for n, v in cross_all[tgt].items()})
-    for n in []:
-        m = main[str(n)]; print(n, "tau_rule", m["tau_rule"], "rule silent", m["rule"]["silent"], "review", m["rule"]["review"]["mean"], "| fixed silent", m["fixed_058"]["silent"], "review", m["fixed_058"]["review"]["mean"])
