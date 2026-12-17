@@ -56,7 +56,7 @@ st = []
 # ---------------- PAGE 1 ----------------
 st += [Paragraph("Independent audit of the HerdID cattle re-identification report", T),
        Paragraph("Auditor report (pages 1-4) and memo for the farm manager (page 5). Every number comes from "
-                 "<font name='DVB'>bash run_all.sh</font> (see README); seeds are fixed.", S),
+                 "<font name='DVB'>python run_all.py</font> (see README); seeds are fixed.", S),
        Paragraph("1. Verdict in one paragraph", H1),
        Paragraph(
         "The vendor's 99.7% is arithmetically correct but does not describe farm use. Their test set holds the same 94 cows as "
@@ -219,7 +219,7 @@ st += [Paragraph("Memo for the farm manager", T),
        Paragraph("Decision: GO, with conditions. Do not run it unattended.", MH),
        Paragraph("The vendor said the system is 99.7% right. That number came from a test that was too easy: it re-used cows and videos the system had already studied, "
                  "and it never included a cow that is not registered. When we tested it the way you would use it, with cows it had never studied, registered days earlier, "
-                 "and strangers walking through, the vendor's settings were badly wrong: a stranger was accepted as one of your cows almost 9 times out of 10.", MB),
+                 "and strangers walking through, the vendor's settings were badly wrong: a stranger was accepted as one of your cows about 9 times out of 10.", MB),
        Paragraph("What the system can do, with the settings we recommend", MH),
        Paragraph("Out of every 100 cows through the gate: about 80 are recognised correctly by themselves, about 18 are sent to a person to check, "
                  "and about 1 is wrongly named as another cow without anyone noticing. Those are our best estimates for a herd of about 20 cows; "

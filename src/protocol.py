@@ -16,19 +16,41 @@ CUTOFF = "2020-02-16"      # gallery images: dates <= cutoff
 GAP_DAYS = 5               # probes start >= cutoff + gap  -> 2020-02-21
 SPLIT_PROBE = "2020-03-01"  # probes before: calibration window, from here: test window
 EXCLUDE_DEFAULT = ("cow_081", "cow_136")   # suspected same cow / id switch (data_issues.csv)
-GRID = np.round(np.linspace(0.30, 0.99, 70), 3)
+# thresholds 0.20, 0.21, ..., 0.99. Starts below the vendor's 0.28 so that value is scored exactly, not snapped to 0.30.
+GRID = np.round(np.linspace(0.20, 0.99, 80), 3)
 G_DEFAULT = 10             # enrolment images per animal
 PROBE_CAP = 30             # max probe images per animal per list (so busy cows do not dominate)
 STRANGER_SHARE = 0.05      # assumption: 5% of passages are unregistered animals
 SILENT_TARGET = 0.01       # assumption: at most 1% of passages logged as the wrong cow
 
 
-def make_pool(meta, splits, exclude=EXCLUDE_DEFAULT, min_gal=5, min_each_half=3):
-    trained = set(splits.animal_id)
+def auto_windows(meta, trained=(), gallery_share=0.25):
+    """Time windows derived from the data itself (for a new kit whose dates differ from 2020-02/03).
+    Over the capture days of never-trained animals: the first `gallery_share` of days is the gallery,
+    probes start GAP_DAYS later, and the probe days are split in half into calibration and test windows."""
+    days = np.sort(pd.to_datetime(meta.loc[~meta.animal_id.isin(set(trained)), "capture_date"]).unique())
+    if len(days) < 3:
+        raise ValueError(f"only {len(days)} capture days: a time split needs at least 3")
+    cut = pd.Timestamp(days[max(0, int(np.ceil(gallery_share * len(days))) - 1)])
+    gap = GAP_DAYS
+    later = days[days >= cut + pd.Timedelta(days=gap)]
+    if len(later) < 2:                       # short recording: shrink the gap rather than return an empty pool
+        gap = 1
+        later = days[days >= cut + pd.Timedelta(days=gap)]
+    if len(later) < 2:
+        raise ValueError("not enough capture days after the gallery window for calibration and test windows")
+    split = pd.Timestamp(later[len(later) // 2])
+    return dict(cutoff=str(cut.date()), gap_days=gap, probe_split=str(split.date()))
+
+
+def make_pool(meta, splits, exclude=EXCLUDE_DEFAULT, min_gal=5, min_each_half=3,
+              cutoff=None, gap_days=None, probe_split=None):
+    """Windows default to the module constants (read at call time, so robustness.py can change them)."""
+    trained = set(splits.animal_id) if splits is not None else set()
     d = pd.to_datetime(meta.capture_date)
-    cut = pd.Timestamp(CUTOFF)
-    p0 = cut + pd.Timedelta(days=GAP_DAYS)
-    p1 = pd.Timestamp(SPLIT_PROBE)
+    cut = pd.Timestamp(cutoff or CUTOFF)
+    p0 = cut + pd.Timedelta(days=GAP_DAYS if gap_days is None else gap_days)
+    p1 = pd.Timestamp(probe_split or SPLIT_PROBE)
     base = ~meta.animal_id.isin(trained) & ~meta.animal_id.isin(exclude)
     gal = meta[base & (d <= cut)]
     early = meta[base & (d >= p0) & (d < p1)]
@@ -89,5 +111,9 @@ def choose_tau(cv, target=SILENT_TARGET, grid=GRID):
 
 
 def at(cv, tau, grid=GRID):
+    """Rates at threshold tau. tau must be ON the grid: an off-grid value is refused instead of silently
+    replaced by its nearest neighbour (that is how 0.28 was once scored as 0.30)."""
     i = int(np.argmin(np.abs(grid - tau)))
+    if abs(grid[i] - tau) > 1e-9:
+        raise ValueError(f"threshold {tau} is not on the grid ({grid[0]}..{grid[-1]}, step {grid[1] - grid[0]:.2f})")
     return {k: float(v[i]) for k, v in cv.items()}

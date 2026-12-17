@@ -53,6 +53,26 @@ def test_stricter_threshold_never_increases_false_accepts_or_wrong_logs():
     assert np.all(np.diff(cv["unknown_known"]) >= -1e-12)        # ...and sends more to a person
 
 
-def test_at_picks_nearest_grid_value():
+def test_at_reads_the_exact_grid_value():
     cv = P.curves(make([0.9, 0.1], [True, False], [True, False]))
     assert P.at(cv, 0.58)["silent"] == cv["silent"][int(np.argmin(np.abs(P.GRID - 0.58)))]
+
+
+def test_vendor_threshold_is_on_the_grid():
+    # the vendor's 0.28 must be scored at 0.28, not at the nearest grid value
+    assert np.isclose(P.GRID, 0.28).any()
+
+
+def test_at_refuses_off_grid_threshold():
+    cv = P.curves(make([0.9, 0.1], [True, False], [True, False]))
+    with pytest.raises(ValueError):
+        P.at(cv, 0.285)
+
+
+def test_auto_windows_follow_the_data_dates():
+    import pandas as pd
+    dates = pd.date_range("2024-05-01", periods=30).strftime("%Y-%m-%d")
+    meta = pd.DataFrame(dict(animal_id="cow_x", capture_date=dates))
+    w = P.auto_windows(meta)
+    assert w["cutoff"] < w["probe_split"]
+    assert pd.Timestamp(w["probe_split"]) >= pd.Timestamp(w["cutoff"]) + pd.Timedelta(days=w["gap_days"])

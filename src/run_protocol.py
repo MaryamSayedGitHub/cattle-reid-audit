@@ -131,7 +131,8 @@ if __name__ == "__main__":
 
     # ---- final threshold: the procedure applied to the mean calibration curve over all draws ----
     mean_cal = {k: np.mean([c[k] for c in aux["cal"]], 0) for k in aux["cal"][0]}
-    res["final_tau"] = dict(median_of_draws=float(np.median(aux["tau"])),
+    # method="lower": with an even number of draws the median is one of the draws, so it stays on the grid
+    res["final_tau"] = dict(median_of_draws=float(np.percentile(aux["tau"], 50, method="lower")),
                             from_mean_calibration_curve=P.choose_tau(mean_cal),
                             iqr=[float(np.percentile(aux["tau"], 25)), float(np.percentile(aux["tau"], 75))])
     # threshold trade-off table (herd about 20): mean of the test-window curves over all draws, at fixed thresholds

@@ -41,6 +41,22 @@ def load():
     return meta, emb, splits, train_animals
 
 
+def load_embeddings(kit=None):
+    """(meta, emb) for any kit: needs only data/metadata.csv and embeddings/ (no vendor files, no images)."""
+    kit = pathlib.Path(kit) if kit else KIT
+    for f in ("data/metadata.csv", "embeddings/index.csv", "embeddings/embeddings.npy"):
+        if not (kit / f).is_file():
+            raise SystemExit(f"{kit / f} not found")
+    meta = pd.read_csv(kit / "data" / "metadata.csv")
+    index = pd.read_csv(kit / "embeddings" / "index.csv")
+    emb = np.load(kit / "embeddings" / "embeddings.npy")
+    if len(index) != len(emb):
+        raise ValueError(f"{len(emb)} embeddings but {len(index)} rows in index.csv")
+    # align metadata to the embedding order by image_id (a new kit may list them differently)
+    meta = meta.set_index("image_id").loc[index.image_id].reset_index()
+    return meta, emb
+
+
 def final_tau():
     """The final threshold chosen by run_protocol.py (read from its output, never retyped)."""
     f = OUT / "step3_protocol.json"
