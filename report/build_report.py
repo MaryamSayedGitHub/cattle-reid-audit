@@ -21,6 +21,7 @@ p3 = json.load(open(O / "step3_protocol.json"))
 p1 = json.load(open(O / "step1_vendor_audit.json"))
 p4 = json.load(open(O / "step4_herd_growth.json"))
 p6 = json.load(open(O / "step6_robustness.json"))
+ev = json.load(open(O / "evaluation_pipeline.json"))
 bs = p3["main"]["animal_bootstrap"]; vd = p3["main"]["vendor_threshold_0_28_on_test"]
 from decimal import Decimal, ROUND_HALF_UP
 def r1(x):
@@ -94,6 +95,10 @@ st.append(Paragraph("Tally of 13: 4 supported as stated (rows 1, 5, 6, 7); 6 mix
                     "1 contradicted (row 4); 2 cannot be checked (rows 11, 12). Row 9's '<2% false matches' is true for pairs of seen cows and false for the gate. "
                     "model.pt is not in the kit, so we also cannot prove that the provided embeddings came from these weights "
                     "(stated as a limit, not as a finding).", S))
+st += [Paragraph("What the vendor's test did not show", H2),
+       Table([[img("eval_1_vendor_test.png", 7.1*cm), img("eval_2_unseen_cows.png", 7.1*cm)]]),
+       Paragraph("Left: the vendor's own test has no unknown cow, so rejection was never measured. Right: the same gallery and threshold with the "
+                 "51 never-trained cows added. Every one of their images is accepted as a registered cow.", S)]
 st.append(PageBreak())
 
 # ---------------- PAGE 2 ----------------
@@ -123,11 +128,24 @@ for k, v in p6.items():
 st.append(tbl(rows, [3.6*cm, 1.3*cm, 2.2*cm, 4.4*cm, 2.8*cm, 3.2*cm], fs=7))
 st.append(Paragraph("Silent error stays at 1.2-1.5% in every setting, so the result is not fragile to the window. It is slightly above the 1% target in all of them: "
                     "the target is approximately met, not exactly. The tau median moves 0.49-0.59 with herd size and window.", S))
-st += [Paragraph("What did not work / what we got wrong", H2),
-       Paragraph("(a) We first flagged 839 multi-animal videos as a label problem. Different cows in one video have median similarity 0.002 (random pairs -0.009, none above 0.8) and the same cow 0.897: they are multi-cow clips, so we removed the issue (figures/video_vid_0926.png shows 6 distinct cows). "
-                 "(b) Our first 'drop the suspected cows' check gave an empty set and the same number; it did not test anything, so we replaced it with the real merge test. "
-                 "(c) The vendor-style 73.8% 'test images with a video in train' is misleading because a video can hold several cows; the identity-level figure is 61.6%. "
-                 "(d) Calibrating on only 8 strangers is noisy: tau ranged 0.46-0.64 across draws. A single fixed tau of 0.58 applied to all splits gave 0.84% silent error, better than per-draw calibration (1.07%).", B)]
+acc = lambda k, m: "not tested" if ev[k]["accuracy"][m] is None else f"{r1(ev[k]['accuracy'][m])}%"
+st += [Paragraph("Confusion matrix of the known / unknown decision, stage by stage (evaluation_pipeline.py)", H2)]
+rows = [["Stage", "Threshold", "Known accuracy", "Unknown accuracy", "Balanced"]]
+for k, name, tau in (("stage1_vendor_test_0.28", "1. Vendor test: the 94 trained cows, new images", "0.28"),
+                     ("stage2_plus_51_unseen_0.28", "2. Same gallery, 51 never-trained cows added as unknown", "0.28"),
+                     ("stage3_fair_before_0.28", "3. Fair protocol, before", "0.28"),
+                     ("stage3_fair_after_chosen", "3. Fair protocol, after", "chosen per draw (median 0.58)")):
+    rows.append([name, tau, acc(k, "known"), acc(k, "unknown"), acc(k, "balanced")])
+st.append(tbl(rows, [7.0*cm, 3.7*cm, 2.3*cm, 2.5*cm, 2.0*cm], fs=7))
+note = Paragraph("Known accuracy = registered cow logged under its own id; unknown accuracy = stranger called unknown; balanced = their mean. "
+                    "Cells pool all images of the 500 draws, so strangers accepted at 0.28 is "
+                    f"{r1(ev['stage3_fair_before_0.28']['row_rates']['FP'])}% here and {r1(vd['false_accept']['median'])}% as the median draw above. "
+                    f"Plain accuracy at 5% strangers would favour the vendor threshold ({acc('stage3_fair_before_0.28', 'farm_mix')} vs {acc('stage3_fair_after_chosen', 'farm_mix')}): "
+                    "strangers are rare and a check by a person counts the same as a wrong name. That is why we choose on silent error, not accuracy. "
+                    "Right: four example thresholds on the calibration part (the protocol tries 80).", S)
+two = Table([[[img("eval_3_before_after.png", 8.9*cm), Spacer(1, 4), note], img("eval_3a_four_thresholds.png", 8.0*cm)]], colWidths=[9.2*cm, 8.3*cm])
+two.setStyle(TableStyle([("VALIGN", (0,0), (-1,-1), "TOP"), ("LEFTPADDING", (0,0), (-1,-1), 1), ("RIGHTPADDING", (0,0), (-1,-1), 3)]))
+st.append(two)
 st.append(PageBreak())
 
 # ---------------- PAGE 3 ----------------
@@ -138,7 +156,7 @@ rows = [["Affected ids", "Issue", "Evidence", "Data or model?"],
  ["img_01714 (label cow_095)", "Probably mislabelled image", "Similarity to its 70 sibling images median 0.006; to cow_001 images median 0.920. 1 of 6,750 images passes the strong test. No effect on our numbers.", "Data"],
  ["13 animals: cow_006, 037, 056, 066, 117, 119, 133 (7 dropped by vendor, min_images=10) and 009, 047, 050, 051, 088, 108", "Too few images or too short a date window for a time split", "15 of 51 never-trained animals lack gallery or probe images under our split, leaving 36.", "Data coverage"],
  ["cow_076, 083, 055, 013 (+ pairs 076/017, 055/140, 013/140)", "Unstable appearance, not a label error", "72 images fit another cow better than their own label; 27 sit in the two duplicate pairs above. The other 45 come from cows with low within-cow similarity (cow_076 0.38, cow_083 0.34).", "Model failure"],
- ["839 of 2,492 videos with 2+ animals", "Checked and found sound", "See section 3(a).", "No issue"],
+ ["839 of 2,492 videos with 2+ animals", "Checked and found sound", "See 'What did not work' (a) below.", "No issue"],
  ["Exact duplicate files", "None", "0 duplicate image files.", "No issue"]]
 st.append(tbl(rows, [3.7*cm, 3.3*cm, 7.5*cm, 3.0*cm], fs=6.8))
 st.append(Spacer(1, 3))
@@ -161,6 +179,11 @@ st += [Paragraph("Averages hide weak cows, and dim images are harder", H2),
                  f"{100*bb['low']['auto_ok']['point']:.0f}% ({100*bb['low']['auto_ok']['lo']:.0f}-{100*bb['low']['auto_ok']['hi']:.0f}) dark, {100*bb['mid']['auto_ok']['point']:.0f}% mid, "
                  f"{100*bb['high']['auto_ok']['point']:.0f}% ({100*bb['high']['auto_ok']['lo']:.0f}-{100*bb['high']['auto_ok']['hi']:.0f}) bright. "
                  "The intervals overlap and brightness is mixed up with which cow and day, so this is a hint to check on the farm, not a finding.", B)]
+st += [Paragraph("What did not work / what we got wrong", H2),
+       Paragraph("(a) We first flagged 839 multi-animal videos as a label problem. Different cows in one video have median similarity 0.002 (random pairs -0.009, none above 0.8) and the same cow 0.897: they are multi-cow clips, so we removed the issue (figures/video_vid_0926.png shows 6 distinct cows). "
+                 "(b) Our first 'drop the suspected cows' check gave an empty set and the same number; it did not test anything, so we replaced it with the real merge test. "
+                 "(c) The vendor-style 73.8% 'test images with a video in train' is misleading because a video can hold several cows; the identity-level figure is 61.6%. "
+                 "(d) Calibrating on only 8 strangers is noisy: tau ranged 0.46-0.64 across draws. A single fixed tau of 0.58 applied to all splits gave 0.84% silent error, better than per-draw calibration (1.07%).", B)]
 st.append(PageBreak())
 
 # ---------------- PAGE 4 ----------------

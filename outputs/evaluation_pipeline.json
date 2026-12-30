@@ -1,0 +1,159 @@
+{
+  "stage1_vendor_test_0.28": {
+    "row_rates": {
+      "TP": 1.0,
+      "FN": 0.0,
+      "FP": null,
+      "TN": null,
+      "wrong_id": 0.003044
+    },
+    "accuracy": {
+      "known": 0.996956,
+      "unknown": null,
+      "overall": 0.996956,
+      "farm_mix": null,
+      "balanced": null
+    },
+    "counts": {
+      "TP": 657,
+      "FN": 0,
+      "FP": 0,
+      "TN": 0,
+      "wrong_id": 2
+    }
+  },
+  "stage2_plus_51_unseen_0.28": {
+    "row_rates": {
+      "TP": 1.0,
+      "FN": 0.0,
+      "FP": 1.0,
+      "TN": 0.0,
+      "wrong_id": 0.003044
+    },
+    "accuracy": {
+      "known": 0.996956,
+      "unknown": 0.0,
+      "overall": 0.215958,
+      "farm_mix": 0.947108,
+      "balanced": 0.498478
+    },
+    "counts": {
+      "TP": 657,
+      "FN": 0,
+      "FP": 2376,
+      "TN": 0,
+      "wrong_id": 2
+    }
+  },
+  "stage3_fair_before_0.28": {
+    "row_rates": {
+      "TP": 0.999873,
+      "FN": 0.000127,
+      "FP": 0.909285,
+      "TN": 0.090715,
+      "wrong_id": 0.025249
+    },
+    "accuracy": {
+      "known": 0.974625,
+      "unknown": 0.090715,
+      "overall": 0.562353,
+      "farm_mix": 0.93043,
+      "balanced": 0.53267
+    }
+  },
+  "stage3_fair_after_chosen": {
+    "row_rates": {
+      "TP": 0.854166,
+      "FN": 0.145834,
+      "FP": 0.079964,
+      "TN": 0.920036,
+      "wrong_id": 0.007229
+    },
+    "accuracy": {
+      "known": 0.846937,
+      "unknown": 0.920036,
+      "overall": 0.881031,
+      "farm_mix": 0.850592,
+      "balanced": 0.883486
+    }
+  },
+  "stage3a_calibration_examples": {
+    "0.28": {
+      "row_rates": {
+        "TP": 1.0,
+        "FN": 0.0,
+        "FP": 0.912727,
+        "TN": 0.087273,
+        "wrong_id": 0.013421
+      },
+      "accuracy": {
+        "known": 0.986579,
+        "unknown": 0.087273,
+        "overall": 0.666271,
+        "farm_mix": 0.941613,
+        "balanced": 0.536926
+      },
+      "silent": 0.058387,
+      "review": 0.004364
+    },
+    "0.40": {
+      "row_rates": {
+        "TP": 0.998551,
+        "FN": 0.001449,
+        "FP": 0.503219,
+        "TN": 0.496781,
+        "wrong_id": 0.013095
+      },
+      "accuracy": {
+        "known": 0.985456,
+        "unknown": 0.496781,
+        "overall": 0.811404,
+        "farm_mix": 0.961023,
+        "balanced": 0.741119
+      },
+      "silent": 0.037601,
+      "review": 0.026215
+    },
+    "0.58": {
+      "row_rates": {
+        "TP": 0.871941,
+        "FN": 0.128059,
+        "FP": 0.051451,
+        "TN": 0.948549,
+        "wrong_id": 0.006447
+      },
+      "accuracy": {
+        "known": 0.865494,
+        "unknown": 0.948549,
+        "overall": 0.895076,
+        "farm_mix": 0.869646,
+        "balanced": 0.907021
+      },
+      "silent": 0.008698,
+      "review": 0.169084
+    },
+    "0.70": {
+      "row_rates": {
+        "TP": 0.526642,
+        "FN": 0.473358,
+        "FP": 0.005072,
+        "TN": 0.994928,
+        "wrong_id": 0.0
+      },
+      "accuracy": {
+        "known": 0.526642,
+        "unknown": 0.994928,
+        "overall": 0.693433,
+        "farm_mix": 0.550057,
+        "balanced": 0.760785
+      },
+      "silent": 0.000254,
+      "review": 0.499436
+    }
+  },
+  "settings": {
+    "vendor_tau": 0.28,
+    "draws": 500,
+    "stranger_share": 0.05
+  }
+}

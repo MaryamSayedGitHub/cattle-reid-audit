@@ -12,7 +12,7 @@ from load import check_inputs   # noqa: E402  (fails early with a clear message 
 # (script, arguments). pair_grid makes the image evidence for the suspected duplicate ids.
 STEPS = [("audit_vendor", []), ("open_set_preview", []), ("check_081_136", []),
          ("pair_grid", ["cow_068", "cow_115", "6"]), ("pair_grid", ["cow_081", "cow_136", "6"]), ("pair_grid", ["cow_068", "cow_017", "6"]),
-         ("run_protocol", []), ("herd_growth", []), ("check_videos", []), ("robustness", []),
+         ("run_protocol", []), ("evaluation_pipeline", []), ("herd_growth", []), ("check_videos", []), ("robustness", []),
          ("check_mislabels", []), ("per_cow_lighting", []), ("tau_rule", [])]
 
 check_inputs()

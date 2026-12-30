@@ -37,6 +37,38 @@ no unregistered animal. Of 13 claims: 4 supported, 6 true as numbers but mislead
 Best cosine similarity to the registered herd, for registered cows (orange) and strangers (blue), on 36 cows the model never
 trained on. The vendor's 0.28 (red) lies in the bulk of the stranger scores, so almost every stranger is accepted.
 
+### Confusion matrix, stage by stage
+
+`src/evaluation_pipeline.py` scores the same known / unknown decision in three stages. Known = registered in the gallery.
+
+| Stage | Threshold | Known accuracy | Unknown accuracy | Balanced |
+|---|---|---|---|---|
+| 1. Vendor test: the 94 trained cows, new images | 0.28 | 99.7% | not tested | - |
+| 2. Same gallery, 51 never-trained cows added as unknown | 0.28 | 99.7% | 0.0% | 49.8% |
+| 3. Fair protocol, before | 0.28 | 97.5% | 9.1% | 53.3% |
+| 3. Fair protocol, after | chosen per split (median 0.58) | 84.7% | 92.0% | 88.3% |
+
+Known accuracy = registered cow logged under its own id. Unknown accuracy = stranger called "unknown". Balanced = their mean.
+
+![Stage 1: the vendor test has no unknown cow](outputs/figures/eval_1_vendor_test.png)
+
+![Stage 2 confusion matrix](outputs/figures/eval_2_unseen_cows.png)
+
+Stage 2: the vendor's own setup never says "unknown". All 2,376 images of the 51 new cows are accepted as registered cows.
+
+![Before and after](outputs/figures/eval_3_before_after.png)
+
+Stage 3: false positives fall from 90.9% to 8.0%; the price is that 14.6% of registered-cow images go to a person. These cells
+pool all images of the 500 splits; the 91.7% in the results table is the median split.
+
+![Four thresholds](outputs/figures/eval_3a_four_thresholds.png)
+
+Four example thresholds on the calibration part. 0.28 and 0.40 miss the 1% silent-error target; 0.70 meets it but sends half
+of the passages to a person; 0.58 meets it with far less review. The protocol itself tries 80 thresholds, never on the test part.
+
+Plain accuracy is not used to choose: with 5% strangers it favours the vendor threshold (93.0% vs 85.1%), because strangers are
+rare and a check by a person counts the same as a wrong name. Source: `outputs/evaluation_pipeline.json`.
+
 ### Choosing the threshold
 
 ![Trade-off vs threshold](outputs/figures/threshold_tradeoff.png)
@@ -98,7 +130,7 @@ The run needs `data/` (metadata, and the images for brightness and figures), `em
 
 ## Tests
     uv sync                      # installs pytest and pypdf (dev group)
-    uv run pytest -q             # 36 tests: metric definitions, embedding alignment, leakage, threshold logic, report numbers, score_new
+    uv run pytest -q             # 39 tests: metric definitions, evaluation pipeline, embedding alignment, leakage, threshold logic, report numbers, score_new
 Tests that need the kit are skipped (not failed) when KIT is unset; tests that read outputs/ are skipped until `run_all.py` has run.
 `tests/test_report_numbers.py` compares the key numbers printed in the PDF with the JSON value each one comes from.
 
@@ -110,6 +142,7 @@ Tests that need the kit are skipped (not failed) when KIT is unset; tests that r
     uv run python src\check_081_136.py
     uv run python src\pair_grid.py cow_068 cow_115 6      # also: cow_081 cow_136 6  and  cow_068 cow_017 6
     uv run python src\run_protocol.py
+    uv run python src\evaluation_pipeline.py
     uv run python src\herd_growth.py
     uv run python src\check_videos.py
     uv run python src\robustness.py
@@ -143,6 +176,7 @@ bootstrap when labels are present).
 | src/check_081_136.py | numeric evidence of an id switch |
 | src/protocol.py | fair open-set protocol (library) |
 | src/run_protocol.py | 500 random animal-level splits, threshold choice, uncertainty, figures |
+| src/evaluation_pipeline.py | confusion matrix and accuracy in 3 stages: vendor test, 51 unseen cows added, fair protocol (four example thresholds, then before/after the change) |
 | src/check_videos.py | shows the 839 multi-animal videos are multi-cow clips (not label errors); same-cow-same-video leakage |
 | src/check_mislabels.py | image-level label scan: 1 strong mislabel candidate (img_01714) |
 | src/per_cow_lighting.py | per-cow accuracy table and brightness (lighting proxy) check, cow-level bootstrap |

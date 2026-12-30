@@ -102,3 +102,11 @@ def test_threshold_table_rows(text, J):
 def test_rule_formula_in_report(text, J):
     r = J["step9_tau_rule"]["rule"]
     close(grab(r"Rule tau = ([\d.]+) \+ ([\d.]+)\*ln\(N\)", text), [r["a"], r["b"]], 0.0051)
+
+
+def test_confusion_matrix_paragraph(text, J):
+    ev = J["evaluation_pipeline"]
+    before, after = ev["stage3_fair_before_0.28"], ev["stage3_fair_after_chosen"]
+    close(grab(r"strangers accepted at 0\.28 is ([\d.]+)% here", text), [100 * before["row_rates"]["FP"]], 0.06)
+    close(grab(r"favour the vendor threshold \(([\d.]+)% vs ([\d.]+)%\)", text),
+          [100 * before["accuracy"]["farm_mix"], 100 * after["accuracy"]["farm_mix"]], 0.06)
