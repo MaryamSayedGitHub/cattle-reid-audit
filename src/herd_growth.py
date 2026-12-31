@@ -1,6 +1,6 @@
 """Step 4b: what happens when the registered herd grows (fixed threshold)?
 
-Measured: herd size N = 4..28 (the pool has 37 never-trained cows, 8 are held out as strangers).
+Measured: herd size N = 4..28 (42 never-trained cows can be registered, 8 of them and the 8 test-only cows are strangers).
 Model:    for larger N we only EXTRAPOLATE with 1-(1-q)^N. It assumes every extra registered cow is an
           independent chance to look like the probe. Real herds (relatives, similar coat patterns) may differ.
 """
@@ -18,13 +18,13 @@ A = pool["animals"]
 TAU = json.load(open(OUT / "step3_protocol.json"))["final_tau"]["median_of_draws"]
 SIZES = [4, 8, 12, 16, 20, 24, 28]
 N_DRAWS = 300
-res = dict(tau=TAU, sizes=SIZES, draws=N_DRAWS, test_strangers=N_TEST_STRANGERS)
+res = dict(tau=TAU, sizes=SIZES, draws=N_DRAWS, test_strangers=N_TEST_STRANGERS + len(pool["test_only"]))
 
 acc = {n: dict(fa=[], wrong=[], silent=[], review=[], cv=[]) for n in SIZES}
 for i in range(N_DRAWS):
     rng = np.random.default_rng([1, i])
     perm = list(rng.permutation(A))
-    T, rest = perm[:N_TEST_STRANGERS], perm[N_TEST_STRANGERS:]
+    T, rest = perm[:N_TEST_STRANGERS] + pool["test_only"], perm[N_TEST_STRANGERS:]
     for n in SIZES:
         R = rest[:n]                      # nested herds: bigger herd = smaller herd + extra cows
         sc = P.score(emb, pool, R, pool["late"], T, ["early", "late"], rng)

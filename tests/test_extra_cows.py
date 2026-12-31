@@ -1,31 +1,18 @@
-"""extra_cows.py: own dates per cow, and the promise that the main protocol is not touched (needs the kit)."""
-import numpy as np
-import pandas as pd
-import pytest
+"""The 13 cows with few images: each has one role, and the first version of the protocol can still be reproduced."""
+import protocol as P
 
 
-@pytest.fixture(scope="module")
-def X(kit_data):
-    import extra_cows          # loads the kit when imported
-    return extra_cows
-
-
-def test_own_windows_keep_the_gap_and_the_minimum_images(X):
-    days = ["2020-02-22"] * 5 + ["2020-02-24"] * 4 + ["2020-02-27"] * 3 + ["2020-03-01"] * 3
-    meta = pd.DataFrame(dict(animal_id="cow_x", capture_date=days))
-    gal, early, late = X.own_windows(meta, "cow_x")
-    assert list(gal) == [0, 1, 2, 3, 4]                      # first day with 5 images
-    assert list(early) == [9, 10, 11] and list(late) == [12, 13, 14]    # 24 Feb falls in the 5-day gap and is not used
-    assert X.own_windows(meta.iloc[:9].reset_index(drop=True), "cow_x") is None      # nothing after the gap
-
-
-def test_left_out_cows_have_no_part_in_the_main_protocol(X, kit_data, outputs):
+def test_every_never_trained_cow_is_used_once(kit_data):
     meta, _, splits, _ = kit_data
-    pool = X.P.make_pool(meta, splits)
-    rows = outputs["step10_extra_cows"]["left_out"]
-    assert len(rows) == 13 and {r["cow"] for r in rows}.isdisjoint(pool["animals"])
-    ex = X.with_strangers(meta, pool, ["cow_009", "cow_051"])
-    d = X.R.one_draw(ex, 0)
-    assert {"cow_009", "cow_051"}.isdisjoint(d["R"])
-    assert set(np.unique(d["cal"]["animal"][~d["cal"]["known"]])).isdisjoint(d["tst"]["animal"][~d["tst"]["known"]])
-    assert outputs["step10_extra_cows"]["main"]["tau"]["median"] == outputs["step3_protocol"]["main"]["tau_per_draw"]["median"]
+    pool = P.make_pool(meta, splits)
+    assert set(pool["animals"]).isdisjoint(pool["test_only"])
+    assert set(pool["animals"]) | set(pool["test_only"]) == set(meta.animal_id) - set(splits.animal_id)
+
+
+def test_first_version_left_out_the_13_cows_of_the_report(kit_data, outputs):
+    meta, _, splits, _ = kit_data
+    pool, strict = P.make_pool(meta, splits), P.make_pool(meta, splits, min_late=3, test_only=False)
+    rows = outputs["step10_extra_cows"]["cows"]
+    assert len(strict["animals"]) == 37 and strict["test_only"] == []
+    assert {r["cow"] for r in rows} == set(pool["animals"] + pool["test_only"]) - set(strict["animals"]) and len(rows) == 13
+    assert {r["cow"] for r in rows if r["role"] == "test stranger"} == set(pool["test_only"])

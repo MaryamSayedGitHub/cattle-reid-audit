@@ -23,7 +23,7 @@ def test_pool_contains_only_never_trained_animals_and_no_duplicate_ids(kit_data,
     _, _, splits, _ = kit_data
     assert set(pool["animals"]).isdisjoint(set(splits.animal_id))
     assert {"cow_081", "cow_115"}.isdisjoint(pool["animals"]) and "cow_136" in pool["animals"]    # merged in load.py
-    assert len(pool["animals"]) == 37
+    assert len(pool["animals"]) == 42 and len(pool["test_only"]) == 8                  # all 50 cows are used
 
 
 def test_gallery_is_earlier_than_probes_by_the_gap(kit_data, pool, outputs):
@@ -57,6 +57,8 @@ def test_roles_are_disjoint_within_a_draw(pool, R):
     assert set(t["animal"][t["known"]]) <= registered            # known probes come only from registered cows
     assert set(t["animal"][~t["known"]]) <= test_strangers       # stranger probes come only from the stranger set
     assert set(t["animal"][~t["known"]]).isdisjoint(registered)
+    assert set(pool["test_only"]) <= test_strangers              # the cows with few images are in every test...
+    assert set(pool["test_only"]).isdisjoint(d["cal"]["animal"])   # ...and never help to choose the threshold
 
 
 def test_draws_are_deterministic(pool, R):

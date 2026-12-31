@@ -99,7 +99,7 @@ def test_threshold_table_rows(text, J):
         label = f"{float(t):.2f}"
         close(grab(rf"{re.escape(label)} ([\d.]+)% ([\d.]+)%", text), [100 * ft[t]["silent"], 100 * ft[t]["review"]], 0.051)
     chosen = str(J["step3_protocol"]["final_tau"]["median_of_draws"])
-    close(grab(re.escape(chosen) + r" \(chosen\) ([\d.]+)% ([\d.]+)%", text), [100 * ft[chosen]["silent"], 100 * ft[chosen]["review"]], 0.051)
+    close(grab(re.escape(f"{float(chosen):.2f}") + r" \(chosen\) ([\d.]+)% ([\d.]+)%", text), [100 * ft[chosen]["silent"], 100 * ft[chosen]["review"]], 0.051)
 
 
 def test_rule_formula_in_report(text, J):

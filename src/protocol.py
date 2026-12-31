@@ -6,6 +6,9 @@ Design (each choice is justified in the report):
                 (a video never spans two dates, so this also guarantees video-disjoint.)
   * ROLES     = per random draw the pool animals are split BY ANIMAL into
                 registered herd R, calibration strangers C, test strangers T.
+  * EVERY COW = a cow needs 5 images to be registered and 3 to choose the threshold. One without test images still
+                counts: it is registered and others can be confused with it. A cow that cannot be registered is a
+                stranger in the test of every split ("test_only"); a stranger needs no registration.
   * THRESHOLD = chosen on (R-early probes + C strangers), evaluated on (R-late probes + T strangers).
   * DECISION  = best cosine match over gallery images; logged if >= tau, else 'unknown'.
 """
@@ -43,9 +46,10 @@ def auto_windows(meta, trained=(), gallery_share=0.25):
     return dict(cutoff=str(cut.date()), gap_days=gap, probe_split=str(split.date()))
 
 
-def make_pool(meta, splits, exclude=EXCLUDE_DEFAULT, min_gal=5, min_each_half=3,
-              cutoff=None, gap_days=None, probe_split=None):
-    """Windows default to the module constants (read at call time, so robustness.py can change them)."""
+def make_pool(meta, splits, exclude=EXCLUDE_DEFAULT, min_gal=5, min_early=3, min_late=0,
+              test_only=True, cutoff=None, gap_days=None, probe_split=None):
+    """animals = cows that can be registered; test_only = the other never-trained cows, strangers in the test part only
+    (all their images are used). Windows default to the module constants (read at call time, so robustness.py can change them)."""
     trained = set(splits.animal_id) if splits is not None else set()
     d = pd.to_datetime(meta.capture_date)
     cut = pd.Timestamp(cutoff or CUTOFF)
@@ -57,10 +61,17 @@ def make_pool(meta, splits, exclude=EXCLUDE_DEFAULT, min_gal=5, min_each_half=3,
     late = meta[base & (d >= p1)]
     by = lambda df: {a: g.index.to_numpy() for a, g in df.groupby("animal_id")}
     G, E, L = by(gal), by(early), by(late)
-    animals = sorted(a for a in G if len(G[a]) >= min_gal and len(E.get(a, [])) >= min_each_half
-                     and len(L.get(a, [])) >= min_each_half)
-    return dict(animals=animals, gal={a: G[a] for a in animals},
-                early={a: E[a] for a in animals}, late={a: L[a] for a in animals})
+    animals = sorted(a for a in G if len(G[a]) >= min_gal and len(E.get(a, [])) >= min_early
+                     and len(L.get(a, [])) >= min_late)
+    none = np.array([], int)
+    pool = dict(animals=animals, test_only=[], gal={a: G[a] for a in animals},
+                early={a: E.get(a, none) for a in animals}, late={a: L.get(a, none) for a in animals})
+    if test_only:
+        everything = by(meta[base])
+        pool["test_only"] = sorted(set(everything) - set(animals))
+        for a in pool["test_only"]:
+            pool["early"][a], pool["late"][a] = everything[a], none
+    return pool
 
 
 def _stack(idx_by_animal, animals, cap, rng):

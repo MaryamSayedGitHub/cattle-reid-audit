@@ -8,10 +8,10 @@ too loose for bigger herds and wastes automation for smaller ones.
 How (no tuning on the data it is scored on):
   FIT      per herd size N, pick the smallest tau with silent error <= target on the CALIBRATION window
            (early probes of the herd + 8 calibration strangers), averaged over draws. Fit tau = a + b*ln(N).
-  VALIDATE the rule on the TEST window (later probes of the herd + 8 DIFFERENT test strangers), and compare
-           with the single fixed tau of run_protocol.py. NOTE: calibration and validation draws use the same 37 cows
+  VALIDATE the rule on the TEST window (later probes of the herd + 8 DIFFERENT test strangers + the test-only cows), and compare
+           with the single fixed tau of run_protocol.py. NOTE: calibration and validation draws use the same 42 cows
            (different permutations), so this validation is not cow-disjoint; the cow-disjoint check below is the honest one.
-  CROSS-CHECK on cows: split the 37 cows into two disjoint halves (18 and 19); fit on one half, evaluate on the other.
+  CROSS-CHECK on cows: split the 42 cows into two disjoint halves (21 and 21); fit on one half, evaluate on the other.
 Silent-error target and stranger share are parameters (TARGET, S), so a changed requirement = changed argument.
 """
 import json
@@ -25,7 +25,7 @@ import protocol as P
 from load import OUT, final_tau, load
 
 TARGET, S = P.SILENT_TARGET, P.STRANGER_SHARE
-SIZES = [4, 8, 12, 16, 20]            # N + 8 cal strangers + 8 test strangers <= 37 cows
+SIZES = [4, 8, 12, 16, 20]            # N + 8 cal strangers + 8 test strangers <= 42 cows
 N_DRAWS = 300
 FIXED = final_tau()                   # the single threshold from run_protocol.py, compared with the rule
 
@@ -58,13 +58,13 @@ def cal_taus(emb, pool, animals, sizes, n_c, n_draws, seed, target=TARGET, s=S):
     return out
 
 
-def evaluate(emb, pool, animals, sizes, n_t, n_draws, seed, rule, s=S):
+def evaluate(emb, pool, animals, sizes, n_t, n_draws, seed, rule, s=S, extra=()):
     """Test window + disjoint strangers; rule threshold vs the fixed one, per herd size."""
     res = {n: {"rule": [], "fixed": []} for n in sizes}
     for i in range(n_draws):
         rng = np.random.default_rng([seed, i])
         perm = list(rng.permutation(animals))
-        T, rest = perm[:n_t], perm[n_t:]
+        T, rest = perm[:n_t] + list(extra), perm[n_t:]
         for n in sizes:
             sc = P.score(emb, pool, rest[:n], pool["late"], T, ["early", "late"], rng)
             cv = P.curves(sc, s)
@@ -91,14 +91,14 @@ if __name__ == "__main__":
     for tgt in (0.01, 0.005):
         cal = cal_taus(emb, pool, A, SIZES, 8, N_DRAWS, seed=9, target=tgt)
         a, b = fit_rule(cal); rules[tgt] = (a, b, cal)
-        ev = evaluate(emb, pool, A, SIZES, 8, N_DRAWS, seed=10, rule=(a, b))
+        ev = evaluate(emb, pool, A, SIZES, 8, N_DRAWS, seed=10, rule=(a, b), extra=pool["test_only"])
         main_all[tgt] = {str(n): dict(tau_cal=cal[n], tau_rule=tau_for(n, a, b),
                          rule={k: summ(ev[n]["rule"], k) for k in ("silent", "review", "auto_correct", "false_accept")},
                          fixed={k: summ(ev[n]["fixed"], k) for k in ("silent", "review", "auto_correct", "false_accept")}) for n in SIZES}
         cross = {n: {"rule": [], "review": [], "fixed": []} for n in sizes_h}
         for r in range(reps):
             rng = np.random.default_rng([11, r]); perm = list(rng.permutation(A))
-            F, H = perm[:18], perm[18:]
+            F, H = perm[:21], perm[21:]
             ca, cb = fit_rule(cal_taus(emb, pool, F, sizes_h, 4, 60, seed=100 + r, target=tgt))
             ev_h = evaluate(emb, pool, H, sizes_h, 4, 60, seed=200 + r, rule=(ca, cb))
             for n in sizes_h:
@@ -121,7 +121,7 @@ if __name__ == "__main__":
     beyond = {str(n): tau_for(n, a, b) for n in (28, 50, 100, 200)}
     margin = dict(a=round(a5, 4), b=round(b5, 4), table_validated={str(n): tau_for(n, a5, b5) for n in (5, 10, 15, 20)},
                   validation_on_test_window=main_all[0.005], cow_disjoint_crosscheck=cross_all[0.005])
-    out = dict(settings=dict(target=TARGET, stranger_share=S, sizes=SIZES, draws=N_DRAWS, cal_strangers=8, test_strangers=8, fixed_tau=FIXED),
+    out = dict(settings=dict(target=TARGET, stranger_share=S, sizes=SIZES, draws=N_DRAWS, cal_strangers=8, test_strangers=8 + len(pool["test_only"]), fixed_tau=FIXED),
                rule=dict(form="tau = a + b*ln(N), rounded to 0.01", a=round(a, 4), b=round(b, 4), tau_cal_by_size={str(k): v for k, v in cal.items()},
                          validated_range="N = 4..20", table_validated=table, extrapolated_NOT_VALIDATED=beyond),
                validation_on_test_window=main, cow_disjoint_crosscheck=dict(sizes=sizes_h, repeats=reps, silent_error=cross_out),

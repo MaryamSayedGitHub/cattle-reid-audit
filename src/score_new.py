@@ -74,7 +74,7 @@ def summarize(truth, registered, best, match, tau, share, n_boot=2000, seed=0):
 
 def default_tau():
     f = OUT / "step3_protocol.json"
-    return float(json.loads(f.read_text())["final_tau"]["median_of_draws"]) if f.is_file() else 0.59
+    return float(json.loads(f.read_text())["final_tau"]["median_of_draws"]) if f.is_file() else 0.60
 
 
 def rule_tau(n):
@@ -91,7 +91,7 @@ def auto_lists(meta, kit, stranger_frac, seed, g=P.G_DEFAULT):
     splits_f = kit / "vendor" / "splits.csv"
     trained = set(pd.read_csv(splits_f).animal_id) if splits_f.is_file() else set()
     w = P.auto_windows(meta, trained)
-    pool = P.make_pool(meta, pd.DataFrame(dict(animal_id=list(trained))), exclude=(),
+    pool = P.make_pool(meta, pd.DataFrame(dict(animal_id=list(trained))), exclude=(), min_late=3, test_only=False,
                        cutoff=w["cutoff"], gap_days=w["gap_days"], probe_split=w["probe_split"])
     A = pool["animals"]
     if len(A) < 4:

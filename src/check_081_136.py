@@ -6,7 +6,7 @@ import protocol as P
 from load import OUT, load
 
 meta, emb, splits, _ = load(merge=False)   # before merging: this step shows the evidence
-pool = P.make_pool(meta, splits, exclude=("cow_081", "cow_136"))
+pool = P.make_pool(meta, splits, exclude=("cow_081", "cow_136"), test_only=False)
 A = pool["animals"]
 gi, gl = [], []
 for a in A:

@@ -28,11 +28,12 @@ hours = pd.to_datetime(meta.capture_time, format="%H:%M:%S").dt.hour
 q = np.quantile(bright, [1 / 3, 2 / 3])
 pool = P.make_pool(meta, splits)
 A = pool["animals"]
-both = {a: np.concatenate([pool["early"][a], pool["late"][a]]) for a in A}   # all post-gap probes
+EVERY = A + pool["test_only"]          # test_only cows are strangers only
+both = {a: np.concatenate([pool["early"][a], pool["late"][a]]) for a in EVERY}   # all post-gap probes
 
 # per animal / bin counters: known -> ok, wrong, unk ; stranger -> fa, n
 def cnt(): return dict(kn=0, ok=0, wrong=0, unk=0, sn=0, fa=0)
-per = {a: cnt() for a in A}
+per = {a: cnt() for a in EVERY}
 bins = {"bright": {}, "gap": {}}        # name -> animal -> counters
 gal_b = {a: bright[pool["gal"][a]].mean() for a in A}
 gap_all = np.concatenate([np.abs(bright[both[a]] - gal_b[a]) for a in A])
@@ -48,7 +49,7 @@ def add(store, key, a, known, ok, wrong, unk, fa):
 
 for i in range(N_DRAWS):
     rng = np.random.default_rng([8, i])
-    perm = list(rng.permutation(A)); Cs = perm[:N_C]; Ts = perm[N_C:N_C + N_T]; R = perm[N_C + N_T:]
+    perm = list(rng.permutation(A)); Cs = perm[:N_C]; Ts = perm[N_C:N_C + N_T] + pool["test_only"]; R = perm[N_C + N_T:]
     sc = P.score(emb, pool, R, both, Ts, ["early", "late"], rng)
     acc = sc["best"] >= TAU
     for k in range(len(acc)):
@@ -57,8 +58,9 @@ for i in range(N_DRAWS):
         add({"x": per}, "x", a, known, ok, wrong, unk, acc[k])
         b = names[int(np.searchsorted(q, bright[j]))]
         add(bins["bright"], b, a, known, ok, wrong, unk, acc[k])
-        g = names[int(np.searchsorted(gq, abs(bright[j] - gal_b[a])))]
-        add(bins["gap"], g, a, known, ok, wrong, unk, acc[k])
+        g = names[int(np.searchsorted(gq, abs(bright[j] - gal_b[a])))] if a in gal_b else None
+        if g:                      # a test_only cow has no enrolment images to compare with
+            add(bins["gap"], g, a, known, ok, wrong, unk, acc[k])
 
 # ---- per cow table ----
 rows = []
@@ -79,12 +81,12 @@ def boot(store):
     out = {}
     for b in names:
         d = store.get(b, {})
-        arr = np.array([[d[a][k] for k in ("kn", "ok", "wrong", "unk", "sn", "fa")] if a in d else [0] * 6 for a in A], float)
+        arr = np.array([[d[a][k] for k in ("kn", "ok", "wrong", "unk", "sn", "fa")] if a in d else [0] * 6 for a in EVERY], float)
         def stat(M):
             kn, sn = M[:, 0].sum(), M[:, 4].sum()
             return [M[:, 1].sum() / kn, M[:, 2].sum() / kn, M[:, 3].sum() / kn, M[:, 5].sum() / sn if sn else np.nan]
         pt = stat(arr)
-        bs = np.array([stat(arr[rng.integers(0, len(A), len(A))]) for _ in range(1000)])
+        bs = np.array([stat(arr[rng.integers(0, len(EVERY), len(EVERY))]) for _ in range(1000)])
         lo, hi = np.nanpercentile(bs, [2.5, 97.5], axis=0)
         out[b] = {n: dict(point=round(float(p), 4), lo=round(float(l), 4), hi=round(float(h), 4))
                   for n, p, l, h in zip(["auto_ok", "wrong_cow", "to_person", "stranger_accepted"], pt, lo, hi)}

@@ -3,160 +3,160 @@
     "cutoff": "2020-02-16",
     "gap": 5,
     "probe_split": "2020-03-01",
-    "pool": 37,
-    "herd": 21,
-    "tau_median": 0.59,
+    "pool": 42,
+    "herd": 26,
+    "tau_median": 0.6,
     "tau_range": [
-      0.4698,
-      0.64
+      0.51,
+      0.65
     ],
     "silent": {
-      "point": 0.009,
-      "lo": 0.0038,
-      "hi": 0.0145
+      "point": 0.0127,
+      "lo": 0.004,
+      "hi": 0.0252
     },
     "review": {
-      "point": 0.2059,
-      "lo": 0.1534,
-      "hi": 0.2678
+      "point": 0.2284,
+      "lo": 0.1675,
+      "hi": 0.292
     },
     "auto_correct": {
-      "point": 0.7851,
-      "lo": 0.7204,
-      "hi": 0.84
+      "point": 0.7589,
+      "lo": 0.694,
+      "hi": 0.8217
     },
     "false_accept": {
-      "point": 0.0751,
-      "lo": 0.0391,
-      "hi": 0.1189
+      "point": 0.0604,
+      "lo": 0.0311,
+      "hi": 0.1015
     }
   },
   "earlier cutoff": {
     "cutoff": "2020-02-13",
     "gap": 5,
     "probe_split": "2020-03-01",
-    "pool": 28,
-    "herd": 12,
-    "tau_median": 0.51,
+    "pool": 33,
+    "herd": 17,
+    "tau_median": 0.54,
     "tau_range": [
-      0.39,
-      0.62
+      0.46,
+      0.64
     ],
     "silent": {
-      "point": 0.0114,
-      "lo": 0.0054,
-      "hi": 0.0189
+      "point": 0.0142,
+      "lo": 0.0045,
+      "hi": 0.0291
     },
     "review": {
-      "point": 0.1301,
-      "lo": 0.0848,
-      "hi": 0.1899
+      "point": 0.1569,
+      "lo": 0.1011,
+      "hi": 0.2285
     },
     "auto_correct": {
-      "point": 0.8585,
-      "lo": 0.7967,
-      "hi": 0.9052
+      "point": 0.8289,
+      "lo": 0.7587,
+      "hi": 0.8837
     },
     "false_accept": {
-      "point": 0.1331,
-      "lo": 0.0803,
-      "hi": 0.191
+      "point": 0.0793,
+      "lo": 0.0532,
+      "hi": 0.1118
     }
   },
   "later cutoff": {
     "cutoff": "2020-02-19",
     "gap": 5,
     "probe_split": "2020-03-02",
-    "pool": 37,
-    "herd": 21,
-    "tau_median": 0.55,
+    "pool": 42,
+    "herd": 26,
+    "tau_median": 0.58,
     "tau_range": [
-      0.4598,
-      0.65
+      0.4998,
+      0.6403
     ],
     "silent": {
-      "point": 0.012,
-      "lo": 0.0062,
-      "hi": 0.0181
+      "point": 0.0135,
+      "lo": 0.0048,
+      "hi": 0.0266
     },
     "review": {
-      "point": 0.137,
-      "lo": 0.1055,
-      "hi": 0.1747
+      "point": 0.1618,
+      "lo": 0.1223,
+      "hi": 0.2052
     },
     "auto_correct": {
-      "point": 0.851,
-      "lo": 0.8124,
-      "hi": 0.8844
+      "point": 0.8247,
+      "lo": 0.7801,
+      "hi": 0.8648
     },
     "false_accept": {
-      "point": 0.1245,
-      "lo": 0.0702,
-      "hi": 0.1844
+      "point": 0.0789,
+      "lo": 0.0438,
+      "hi": 0.1308
     }
   },
   "longer gap": {
     "cutoff": "2020-02-16",
     "gap": 9,
     "probe_split": "2020-03-02",
-    "pool": 36,
-    "herd": 20,
-    "tau_median": 0.58,
+    "pool": 41,
+    "herd": 25,
+    "tau_median": 0.59,
     "tau_range": [
-      0.46,
+      0.49,
       0.65
     ],
     "silent": {
-      "point": 0.012,
-      "lo": 0.0051,
-      "hi": 0.0199
+      "point": 0.015,
+      "lo": 0.005,
+      "hi": 0.0284
     },
     "review": {
-      "point": 0.1833,
-      "lo": 0.1336,
-      "hi": 0.2402
+      "point": 0.2177,
+      "lo": 0.1572,
+      "hi": 0.2837
     },
     "auto_correct": {
-      "point": 0.8048,
-      "lo": 0.744,
-      "hi": 0.8589
+      "point": 0.7672,
+      "lo": 0.6971,
+      "hi": 0.8306
     },
     "false_accept": {
-      "point": 0.1029,
-      "lo": 0.0563,
-      "hi": 0.1575
+      "point": 0.0602,
+      "lo": 0.0345,
+      "hi": 0.1026
     }
   },
   "probe split earlier": {
     "cutoff": "2020-02-16",
     "gap": 5,
     "probe_split": "2020-02-27",
-    "pool": 40,
-    "herd": 24,
-    "tau_median": 0.6,
+    "pool": 42,
+    "herd": 26,
+    "tau_median": 0.61,
     "tau_range": [
       0.5,
-      0.66
+      0.6503
     ],
     "silent": {
       "point": 0.0102,
-      "lo": 0.0035,
-      "hi": 0.0185
+      "lo": 0.0038,
+      "hi": 0.0194
     },
     "review": {
-      "point": 0.2282,
-      "lo": 0.171,
-      "hi": 0.2901
+      "point": 0.2301,
+      "lo": 0.1738,
+      "hi": 0.2935
     },
     "auto_correct": {
-      "point": 0.7616,
-      "lo": 0.6983,
-      "hi": 0.8193
+      "point": 0.7597,
+      "lo": 0.6962,
+      "hi": 0.818
     },
     "false_accept": {
-      "point": 0.0679,
-      "lo": 0.0322,
-      "hi": 0.11
+      "point": 0.0604,
+      "lo": 0.0321,
+      "hi": 0.0996
     }
   }
 }

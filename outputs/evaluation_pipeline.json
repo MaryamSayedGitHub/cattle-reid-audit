@@ -47,108 +47,108 @@
   },
   "stage3_fair_before_0.28": {
     "row_rates": {
-      "TP": 0.999956,
-      "FN": 4.4e-05,
-      "FP": 0.914041,
-      "TN": 0.085959,
-      "wrong_id": 0.026462
+      "TP": 0.999953,
+      "FN": 4.7e-05,
+      "FP": 0.951803,
+      "TN": 0.048197,
+      "wrong_id": 0.034533
     },
     "accuracy": {
-      "known": 0.973495,
-      "unknown": 0.085959,
-      "overall": 0.565736,
-      "farm_mix": 0.929118,
-      "balanced": 0.529727
+      "known": 0.965419,
+      "unknown": 0.048197,
+      "overall": 0.506772,
+      "farm_mix": 0.919558,
+      "balanced": 0.506808
     }
   },
   "stage3_fair_after_chosen": {
     "row_rates": {
-      "TP": 0.832987,
-      "FN": 0.167013,
-      "FP": 0.071816,
-      "TN": 0.928184,
-      "wrong_id": 0.00584
+      "TP": 0.810039,
+      "FN": 0.189961,
+      "FP": 0.059372,
+      "TN": 0.940628,
+      "wrong_id": 0.011003
     },
     "accuracy": {
-      "known": 0.827147,
-      "unknown": 0.928184,
-      "overall": 0.873566,
-      "farm_mix": 0.832199,
-      "balanced": 0.877666
+      "known": 0.799035,
+      "unknown": 0.940628,
+      "overall": 0.869837,
+      "farm_mix": 0.806115,
+      "balanced": 0.869832
     }
   },
   "stage3a_calibration_examples": {
     "0.28": {
       "row_rates": {
-        "TP": 0.999267,
-        "FN": 0.000733,
-        "FP": 0.917039,
-        "TN": 0.082961,
-        "wrong_id": 0.01567
+        "TP": 0.999618,
+        "FN": 0.000382,
+        "FP": 0.941734,
+        "TN": 0.058266,
+        "wrong_id": 0.019853
       },
       "accuracy": {
-        "known": 0.983597,
-        "unknown": 0.082961,
-        "overall": 0.666788,
-        "farm_mix": 0.938565,
-        "balanced": 0.533279
+        "known": 0.979766,
+        "unknown": 0.058266,
+        "overall": 0.702301,
+        "farm_mix": 0.933691,
+        "balanced": 0.519016
       },
-      "silent": 0.060738,
-      "review": 0.004844
+      "silent": 0.065947,
+      "review": 0.003276
     },
     "0.40": {
       "row_rates": {
-        "TP": 0.99685,
-        "FN": 0.00315,
-        "FP": 0.507634,
-        "TN": 0.492366,
-        "wrong_id": 0.014428
+        "TP": 0.994401,
+        "FN": 0.005599,
+        "FP": 0.579829,
+        "TN": 0.420171,
+        "wrong_id": 0.017707
       },
       "accuracy": {
-        "known": 0.982422,
-        "unknown": 0.492366,
-        "overall": 0.810039,
-        "farm_mix": 0.957919,
-        "balanced": 0.737394
+        "known": 0.976693,
+        "unknown": 0.420171,
+        "overall": 0.809124,
+        "farm_mix": 0.948867,
+        "balanced": 0.698432
       },
-      "silent": 0.039088,
-      "review": 0.02761
+      "silent": 0.045813,
+      "review": 0.026328
     },
-    "0.59": {
+    "0.60": {
       "row_rates": {
-        "TP": 0.851048,
-        "FN": 0.148952,
-        "FP": 0.046909,
-        "TN": 0.953091,
-        "wrong_id": 0.00753
+        "TP": 0.82184,
+        "FN": 0.17816,
+        "FP": 0.049731,
+        "TN": 0.950269,
+        "wrong_id": 0.007081
       },
       "accuracy": {
-        "known": 0.843518,
-        "unknown": 0.953091,
-        "overall": 0.882062,
-        "farm_mix": 0.848997,
-        "balanced": 0.898305
+        "known": 0.814759,
+        "unknown": 0.950269,
+        "overall": 0.855561,
+        "farm_mix": 0.821534,
+        "balanced": 0.882514
       },
-      "silent": 0.009499,
-      "review": 0.189159
+      "silent": 0.009214,
+      "review": 0.216766
     },
     "0.70": {
       "row_rates": {
-        "TP": 0.523908,
-        "FN": 0.476092,
-        "FP": 0.004897,
-        "TN": 0.995103,
-        "wrong_id": 0.0
+        "TP": 0.514955,
+        "FN": 0.485045,
+        "FP": 0.006783,
+        "TN": 0.993217,
+        "wrong_id": 1.4e-05
       },
       "accuracy": {
-        "known": 0.523908,
-        "unknown": 0.995103,
-        "overall": 0.689656,
-        "farm_mix": 0.547468,
-        "balanced": 0.759505
+        "known": 0.514942,
+        "unknown": 0.993217,
+        "overall": 0.658951,
+        "farm_mix": 0.538855,
+        "balanced": 0.754079
       },
-      "silent": 0.000245,
-      "review": 0.502043
+      "silent": 0.000352,
+      "review": 0.510453
     }
   },
   "settings": {

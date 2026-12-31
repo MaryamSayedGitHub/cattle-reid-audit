@@ -21,15 +21,13 @@ VENDOR_TAU = 0.28
 meta, emb, splits, _ = load()
 
 
-def one_draw(pool, i, s=P.STRANGER_SHARE, target=P.SILENT_TARGET, G=P.G_DEFAULT, n_c=N_CAL_STRANGERS, n_t=N_TEST_STRANGERS):
-    """One random split. pool["extra"] (optional, extra_cows.py) holds cows that can only be strangers:
-    half of them join the calibration strangers, the other half the test strangers."""
+def one_draw(pool, i, s=P.STRANGER_SHARE, target=P.SILENT_TARGET, G=P.G_DEFAULT):
+    """One random split. The cows in pool["test_only"] cannot be registered: they join the test strangers of every split
+    and never take part in choosing the threshold."""
     rng = np.random.default_rng([0, i])
     perm = list(rng.permutation(pool["animals"]))
-    C, T, R = perm[:n_c], perm[n_c:n_c + n_t], perm[n_c + n_t:]
-    if pool.get("extra"):
-        x = list(np.random.default_rng([12, i]).permutation(pool["extra"]))
-        C, T = C + x[:len(x) // 2], T + x[len(x) // 2:]
+    k = N_CAL_STRANGERS + N_TEST_STRANGERS
+    C, T, R = perm[:N_CAL_STRANGERS], perm[N_CAL_STRANGERS:k] + pool["test_only"], perm[k:]
     cal = P.score(emb, pool, R, pool["early"], C, ["early", "late"], rng, G)
     tst = P.score(emb, pool, R, pool["late"], T, ["early", "late"], rng, G)
     cv_cal, cv_tst = P.curves(cal, s), P.curves(tst, s)
@@ -43,15 +41,14 @@ def band(x):
                 hi=round(float(np.percentile(x, 97.5)), 4))
 
 
-def run(exclude=P.EXCLUDE_DEFAULT, s=P.STRANGER_SHARE, n=N_DRAWS, collect=False, meta_=None, pool=None,
-        n_c=N_CAL_STRANGERS, n_t=N_TEST_STRANGERS):
+def run(exclude=P.EXCLUDE_DEFAULT, s=P.STRANGER_SHARE, n=N_DRAWS, collect=False, meta_=None, pool=None):
     pool = pool or P.make_pool(meta if meta_ is None else meta_, splits, exclude)
     rows = {k: [] for k in ["tau", "silent", "review", "auto_correct", "ok_known", "wrong_known",
                             "false_accept", "v_silent", "v_review", "v_false_accept", "v_wrong_known"]}
-    per_animal = {a: dict(kn=0, ok=0, wrong=0, unk=0, sn=0, fa=0) for a in pool["animals"] + pool.get("extra", [])}
+    per_animal = {a: dict(kn=0, ok=0, wrong=0, unk=0, sn=0, fa=0) for a in pool["animals"] + pool["test_only"]}
     cal_curves, tst_curves, known_scores, stranger_scores = [], [], [], []
     for i in range(n):
-        d = one_draw(pool, i, s, n_c=n_c, n_t=n_t)
+        d = one_draw(pool, i, s)
         m = P.at(d["cv_tst"], d["tau"])
         v = P.at(d["cv_tst"], VENDOR_TAU)
         rows["tau"].append(d["tau"])
@@ -72,7 +69,8 @@ def run(exclude=P.EXCLUDE_DEFAULT, s=P.STRANGER_SHARE, n=N_DRAWS, collect=False,
         if collect:
             cal_curves.append(d["cv_cal"]); tst_curves.append(d["cv_tst"])
             known_scores.append(t["best"][t["known"]]); stranger_scores.append(t["best"][~t["known"]])
-    out = dict(n_pool=len(pool["animals"]), herd_size=len(pool["animals"]) - n_c - n_t,
+    out = dict(n_pool=len(pool["animals"]), n_test_only=len(pool["test_only"]),
+               herd_size=len(pool["animals"]) - N_CAL_STRANGERS - N_TEST_STRANGERS,
                tau_per_draw=band(rows["tau"]),
                procedure_on_test={k: band(rows[k]) for k in ["silent", "review", "auto_correct", "ok_known",
                                                              "wrong_known", "false_accept"]},
@@ -114,7 +112,7 @@ if __name__ == "__main__":
 
     # ---- sensitivity: ids not merged / different stranger traffic share ----
     # what if the farm says cow_068 / cow_115 and cow_081 / cow_136 are different cows? Then nothing is merged:
-    # cow_115 stays in the pool, cow_081 (no gallery) and cow_136 (no probes) are left out.
+    # cow_115 stays in the pool, cow_081 (no gallery) and cow_136 (no later images) are strangers in the test.
     res["sensitivity_without_merging"] = run(meta_=load(merge=False)[0])
     for s in (0.01, 0.10):
         res[f"sensitivity_stranger_share_{s}"] = run(s=s, n=200)
@@ -138,7 +136,7 @@ if __name__ == "__main__":
     res["final_tau"] = dict(median_of_draws=float(np.percentile(aux["tau"], 50, method="lower")),
                             from_mean_calibration_curve=P.choose_tau(mean_cal),
                             iqr=[float(np.percentile(aux["tau"], 25)), float(np.percentile(aux["tau"], 75))])
-    # threshold trade-off table (herd of 21): mean of the test-window curves over all draws, at fixed thresholds
+    # threshold trade-off table (full herd): mean of the test-window curves over all draws, at fixed thresholds
     mean_t = {k: np.mean([c[k] for c in aux["tst"]], 0) for k in aux["tst"][0]}
     res["fixed_tau_table_herd20_mean_over_draws"] = {
         str(t): {k: round(P.at(mean_t, t)[k], 4) for k in ("silent", "review", "auto_correct", "false_accept")}

@@ -65,7 +65,7 @@ st += [Paragraph("Independent audit of the HerdID cattle re-identification repor
         "was picked on the test set. No unregistered animal is ever tested. Measured the way a farm would use it (cows the model "
         f"never trained on, enrolled 5+ days earlier, strangers present), the vendor's 0.28 threshold logs a stranger as a "
         f"registered cow <b>{100*vd['false_accept']['median']:.0f}%</b> of the time. The model itself is reasonable: "
-        f"with a threshold of 0.59 the silent wrong-cow rate falls to <b>{pct(bs['silent'])}</b> of passages ({ci(bs['silent'])}), "
+        f"with a threshold of 0.60 the silent wrong-cow rate falls to <b>{pct(bs['silent'])}</b> of passages ({ci(bs['silent'])}), "
         f"at the price of about <b>{pct(bs['review'])}</b> of passages sent to a person. <b>Recommendation: conditional go</b> "
         "as a decision-support tool with human review, not as an unattended system.", B),
        Paragraph("2. Claim audit (13 claims, full evidence in claims.csv)", H1)]
@@ -73,7 +73,7 @@ rows = [["#", "Vendor claim", "Verdict", "Key evidence"]]
 cl = list(csv.DictReader(open(O / "claims.csv", encoding="utf-8")))
 short = {
  0: ("Supported (capability); breed not checkable", "embed.py: one image -> one 256-d embedding, no tag input. Breed absent from metadata."),
- 1: ("Number supported / contradicted as evidence for new cows", "Re-run rank-1 = 0.997, but gallery = train images of the same 94 cows. Fair protocol: rank-1 among registered 97.7% (94.8-99.8%), median best-match similarity ~0.70 vs 0.94."),
+ 1: ("Number supported / contradicted as evidence for new cows", "Re-run rank-1 = 0.997, but gallery = train images of the same 94 cows. Fair protocol: rank-1 among registered 97.3% (93.9-99.5%), median best-match similarity ~0.70 vs 0.94."),
  2: ("Number supported / misleading", "EER 0.0017 reproduced (2,533 genuine / 212,963 impostor pairs), but test-vs-test of seen animals, no strangers, threshold set on test."),
  3: ("Contradicted", "prepare_data.py line 27 splits images, docstring says animals. 94/94 test cows in train; 27/27 dates shared; 61.6% same cow+video in train."),
  4: ("Supported", "splits.csv: 3,061 train images, 94 animals."),
@@ -81,9 +81,9 @@ short = {
  6: ("Supported", "model.py, config.yaml: ResNet-50, ArcFace, 256-d, L2-norm, cosine."),
  7: ("Arithmetic supported / contradicted as operating point", f"0.28 = rounded test-set EER point. Strangers accepted {100*vd['false_accept']['median']:.0f}% ({ci({'lo':vd['false_accept']['lo'],'hi':vd['false_accept']['hi']})}); silent error {r1(vd['silent']['median'])}% at 5% strangers."),
  8: ("True for seen-cow pairs; contradicted for the gate system", f"Pair FPR at 0.28 recomputed = {100*p1['reproduced']['pair_fpr_at_0_28']:.3f}%, so <2% holds for pairs of seen cows. With strangers: silent error {pct(vd['silent'], 'median')} of passages ({ci(vd['silent'])}), grows with herd size."),
- 9: ("Supported (partly)", "Rank-1 among registered: 90.9% with 1 enrolment image, 95.3% with 3, 96.6% with 5, 97.7% with 10. Identification is easy, rejecting strangers is hard."),
- 10: ("Cannot be checked (outdoor); weak hint dim images do worse", "All images indoor, 12:00-15:xx, no metadata. Brightness proxy: correct auto-log 76% (67-85) darkest third vs 91% (82-97) brightest; overlapping CIs."),
- 11: ("Cannot be checked (evidence against)", "Only 145 ids, 37 usable cows. Measured 4-28 cows: silent error 0.1% -> 0.9% at fixed 0.59. Model-only extrapolation: 3.4% at 100, 15% at 500."),
+ 9: ("Supported (partly)", "Rank-1 among registered: 89.0% with 1 enrolment image, 94.6% with 3, 95.7% with 5, 97.3% with 10. Identification is easy, rejecting strangers is hard."),
+ 10: ("Cannot be checked (outdoor); weak hint dim images do worse", "All images indoor, 12:00-15:xx, no metadata. Brightness proxy: correct auto-log 73% (65-81) darkest third vs 90% (80-97) brightest; overlapping CIs."),
+ 11: ("Cannot be checked (evidence against)", "Only 145 ids, 50 cows new to the model. Measured 4-28 cows: silent error 0.1% -> 1.2% at fixed 0.60. Model-only extrapolation: 4.1% at 100, 18% at 500."),
  12: ("Supported literally / leaky", "Train/val/test share the same 94 cows, so validation rank-1 0.994 (train_log.csv) is closed-set. train.py uses no test data."),
 }
 for i, c in enumerate(cl):
@@ -104,18 +104,18 @@ st.append(PageBreak())
 # ---------------- PAGE 2 ----------------
 st += [Paragraph("3. Evaluation design and why", H1)]
 rows = [["Design choice", "Why (what it prevents)"],
- ["Only never-trained animals (51 ids = 50 cows after label fixes -> 37 after time filters)", "The model cannot have memorised them. Vendor's test used 94/94 trained cows."],
- ["Split by cow, not by image, into registered herd (21) / calibration strangers (8) / test strangers (8)", "Threshold is chosen on one set of cows and judged on different cows, so it is not tuned on what it is scored on. Images of one cow are not independent."],
+ ["Only never-trained animals (51 ids = 50 cows after label fixes), all of them used", "The model cannot have memorised them. Vendor's test used 94/94 trained cows."],
+ ["Split by cow, not by image, into registered herd (26) / calibration strangers (8) / test strangers (16)", "Threshold is chosen on one set of cows and judged on different cows, so it is not tuned on what it is scored on. 8 of the 16 test strangers are cows with too few images to be registered (A17)."],
  ["Enrol with images up to 2020-02-16, test from 2020-02-21 (>= 5 days gap), 10 enrolment images", "A farm registers once and tests days later. A video never spans two days (checked: 0 videos), so there is no shared video between gallery and probe."],
  ["Open-set scoring: best match among the herd; accept if similarity >= tau", "Reports the three outcomes a farm cares about: correct auto-log, sent to a person, silent wrong-cow log."],
- ["Silent error = wrong registered cow + stranger accepted, assuming 5% of passages are strangers", "One headline harm number. The 5% share is an assumption, not from data (sensitivity: 10% strangers gives tau 0.60 and 27% sent to a person)."],
+ ["Silent error = wrong registered cow + stranger accepted, assuming 5% of passages are strangers", "One headline harm number. The 5% share is an assumption, not from data (sensitivity: 10% strangers gives tau 0.61 and 29% sent to a person)."],
  ["500 random animal-level splits, seed fixed; 95% band across splits", "Removes dependence on one lucky split."],
  ["Cow-level bootstrap for confidence intervals", "Resampling images would give falsely narrow intervals, because images of one cow are correlated."],
  ["cow_081 merged into cow_136, cow_115 into cow_068 (load.py)", f"Same coat, one cow under two ids. cow_068 was in training, so cow_115 is not new to the model and leaves the test. If the farm says they are different cows: without merging tau is {nm['tau_per_draw']['median']:.2f}, silent error {pct(nm['animal_bootstrap']['silent'])}, strangers accepted {pct(nm['animal_bootstrap']['false_accept'])}."],
  ["cow_083 split into two ids (load.py)", "Two different cows were stored under one id. Split before scoring; the vendor audit in section 2 keeps the ids as delivered."]]
 st.append(tbl(rows, [6.4*cm, 11.1*cm], fs=7))
-st += [Paragraph("Results at the chosen threshold (37 never-trained cows, herd of 21, 95% CI)", H2)]
-rows = [["Measure", "Vendor tau 0.28", "Our tau 0.59"],
+st += [Paragraph("Results at the chosen threshold (50 never-trained cows, herd of 26, 95% CI)", H2)]
+rows = [["Measure", "Vendor tau 0.28", "Our tau 0.60"],
  ["Stranger logged as a registered cow", f"{100*vd['false_accept']['median']:.0f}% ({ci(vd['false_accept'])})", f"{pct(bs['false_accept'])} ({ci(bs['false_accept'])})"],
  ["Silent wrong-cow log (% of passages, 5% strangers)", f"{r1(vd['silent']['median'])}% ({ci(vd['silent'])})", f"{pct(bs['silent'])} ({ci(bs['silent'])})"],
  ["Sent to a person", f"{r1(vd['review']['median'])}%", f"{pct(bs['review'])} ({ci(bs['review'])})"],
@@ -127,15 +127,15 @@ rows = [["Setting", "Herd", "Median tau", "Silent error (95% CI)", "To a person"
 for k, v in p6.items():
     rows.append([k, v["herd"], f"{v['tau_median']:.2f}", f"{pct(v['silent'])} ({ci(v['silent'])})", pct(v["review"]), pct(v["false_accept"])])
 st.append(tbl(rows, [3.6*cm, 1.3*cm, 2.2*cm, 4.4*cm, 2.8*cm, 3.2*cm], fs=7))
-st.append(Paragraph("Silent error stays at 0.9-1.2% in every setting, so the result is not fragile to the window. "
-                    "The 1% target is approximately met, not exactly. The tau median moves 0.51-0.60 with herd size and window.", S))
+st.append(Paragraph("Silent error stays at 1.0-1.5% in every setting, so the result is not fragile to the window. "
+                    "The 1% target is slightly missed. The tau median moves 0.54-0.61 with herd size and window.", S))
 acc = lambda k, m: "not tested" if ev[k]["accuracy"][m] is None else f"{r1(ev[k]['accuracy'][m])}%"
 st += [Paragraph("Confusion matrix of the known / unknown decision, stage by stage (evaluation_pipeline.py)", H2)]
 rows = [["Stage", "Threshold", "Known accuracy", "Unknown accuracy", "Balanced"]]
 for k, name, tau in (("stage1_vendor_test_0.28", "1. Vendor test: the 94 trained cows, new images", "0.28"),
                      ("stage2_plus_51_unseen_0.28", "2. Same gallery, 51 never-trained ids added as unknown", "0.28"),
                      ("stage3_fair_before_0.28", "3. Fair protocol, before", "0.28"),
-                     ("stage3_fair_after_chosen", "3. Fair protocol, after", "chosen per draw (median 0.59)")):
+                     ("stage3_fair_after_chosen", "3. Fair protocol, after", "chosen per draw (median 0.60)")):
     rows.append([name, tau, acc(k, "known"), acc(k, "unknown"), acc(k, "balanced")])
 st.append(tbl(rows, [7.0*cm, 3.7*cm, 2.3*cm, 2.5*cm, 2.0*cm], fs=7))
 note = Paragraph("Known accuracy = registered cow logged under its own id; unknown accuracy = stranger called unknown; balanced = their mean. "
@@ -152,17 +152,17 @@ st.append(PageBreak())
 # ---------------- PAGE 3 ----------------
 st += [Paragraph("4. Data inspection (full list in data_issues.csv)", H1)]
 rows = [["Affected ids", "Issue", "Evidence", "Data or model?"],
- ["cow_081, cow_136", "Probable id switch on 2020-02-20", "136 seen only 02-10..02-19, 081 only 02-21..03-06, never the same day. 14 of 17 probes of 081 have 136 as best match (mean sim 0.437 vs 0.020 for others). Merged into cow_136.", "Data (needs farm confirmation)"],
+ ["cow_081, cow_136", "Probable id switch on 2020-02-20", "136 seen only 02-10..02-19, 081 only 02-21..03-06, never the same day. 14 of 17 probes of 081 have 136 as best match (mean sim 0.437 vs 0.017 for others). Merged into cow_136.", "Data (needs farm confirmation)"],
  ["cow_083", "Two different cows under one id", "107 images form two groups (51 and 56) with different coat patterns. Similarity 0.57 / 0.63 within, 0.09 across; 13 shared dates. We gave the second group its own id (cow_083b).", "Data (needs farm confirmation)"],
  ["cow_068, cow_115", "Probable duplicate identity (one cow, two ids)", "Same white-patch pattern in sampled frames. Cross sim 0.773 vs within 0.809 / 0.741. The closest other id of all 20 cow_115 images is cow_068. No shared day or video. Merged into cow_068, a trained cow, so it is no longer tested.", "Data (needs farm confirmation)"],
  ["img_01714 (label cow_095)", "Probably mislabelled image", "Similarity to its 70 sibling images median 0.006; to cow_001 images median 0.920. 1 of 6,750 images passes the strong test. Moved to cow_001. Both cows were in training, so no effect on our numbers.", "Data"],
- ["13 animals: cow_006, 037, 056, 066, 117, 119, 133 (7 dropped by vendor, min_images=10) and 009, 047, 050, 051, 088, 108", "Too few images or too short a date window for a time split", "13 of 50 never-trained cows lack gallery or probe images under our split, leaving 37. We still used them as extra strangers and with their own dates: threshold 0.58-0.59 (appendix A17).", "Data coverage"],
+ ["13 animals: cow_006, 037, 056, 066, 117, 119, 133 (7 dropped by vendor, min_images=10) and 009, 047, 050, 051, 088, 108", "Too few images in at least one period", "Five can still be registered and are used like any other cow. The other eight are strangers in the test. Nothing is left out (appendix A17).", "Data coverage"],
  ["cow_076, 055, 013 (+ pairs 076/017, 055/140, 013/140)", "Unstable appearance, not a label error", "68 images fit another cow better than their own label; 27 sit in the two duplicate pairs above. The other 41 come mostly from cows with low within-cow similarity (cow_076 0.38, cow_055 0.46).", "Model failure"],
  ["839 of 2,492 videos with 2+ animals", "Checked and found sound", "See 'What did not work' (a) below.", "No issue"],
  ["Exact duplicate files", "None", "0 duplicate image files.", "No issue"]]
 st.append(tbl(rows, [3.7*cm, 3.3*cm, 7.5*cm, 3.0*cm], fs=6.8))
 st.append(Spacer(1, 3))
-im = Table([[img("pair_cow_083_cow_083b.png", 7.0*cm), img("pair_cow_081_cow_136.png", 7.0*cm)], [img("mislabel_img_01714.png", 4.4*cm), ""]])
+im = Table([[img("pair_cow_083_cow_083b.png", 6.0*cm), img("pair_cow_081_cow_136.png", 6.0*cm)], [img("mislabel_img_01714.png", 3.8*cm), ""]])
 st.append(im)
 st.append(Paragraph("Top left: the two cows stored as cow_083 (different patterns). Top right: cow_081 vs cow_136 (same body pattern, consecutive date ranges). Bottom: img_01714 labelled cow_095. "
                     "More in outputs/figures.", S))
@@ -174,9 +174,9 @@ st += [Paragraph("Leakage in the vendor split (measured)", H2),
 pcl = json.load(open(O / "step8_per_cow_lighting.json"))
 bb = pcl["by_brightness"]; pcw = pcl["per_cow"]
 st += [Paragraph("Averages hide weak cows, and dim images are harder", H2),
-       Paragraph(f"At tau 0.59 (herd 21, 200 draws, 37 cows) a registered cow is logged correctly without help {100*pcw['auto_ok_mean']:.0f}% of the time on average, "
+       Paragraph(f"At tau 0.60 (herd 26, 200 draws, 42 cows) a registered cow is logged correctly without help {100*pcw['auto_ok_mean']:.0f}% of the time on average, "
                  f"but the worst cow only {100*pcw['auto_ok_min']:.0f}% and {100*pcw['share_below_70pct']:.0f}% of cows are below 70% (per_cow.csv). "
-                 "Strangers are accepted unevenly: cow_060 39% and cow_090 30% of the time, because they are look-alikes of each other (cross-similarity 0.52 vs 0.76 within; not a duplicate id), and cow_083b 22%, against about 7% overall. "
+                 "Strangers are accepted unevenly: cow_060 58%, cow_009 41% and cow_090 32% of the time, because they look alike to the model (similarity between them 0.36-0.52, within one cow 0.67-0.76; not duplicate ids, see A18), against about 6% overall. "
                  "Lighting: all images are indoor and taken 12:00-15:xx, so the vendor's pasture claim cannot be tested. By brightness third, correct auto-log is "
                  f"{100*bb['low']['auto_ok']['point']:.0f}% ({100*bb['low']['auto_ok']['lo']:.0f}-{100*bb['low']['auto_ok']['hi']:.0f}) dark, {100*bb['mid']['auto_ok']['point']:.0f}% mid, "
                  f"{100*bb['high']['auto_ok']['point']:.0f}% ({100*bb['high']['auto_ok']['lo']:.0f}-{100*bb['high']['auto_ok']['hi']:.0f}) bright. "
@@ -185,24 +185,24 @@ st += [Paragraph("What did not work / what we got wrong", H2),
        Paragraph("(a) We first flagged 839 multi-animal videos as a label problem. Different cows in one video have median similarity 0.002 (random pairs -0.009, none above 0.8) and the same cow 0.897: they are multi-cow clips, so we removed the issue (figures/video_vid_0926.png shows 6 distinct cows). "
                  "(b) Our first 'drop the suspected cows' check gave an empty set and the same number; it did not test anything, so we replaced it with a real merge. "
                  "(c) The vendor-style 73.8% 'test images with a video in train' is misleading because a video can hold several cows; the identity-level figure is 61.6%. "
-                 "(d) Calibrating on only 8 strangers is noisy: tau ranged 0.47-0.64 across draws. A single fixed tau of 0.59 applied to all splits gave 0.63% silent error, below per-draw calibration (0.90%). "
-                 "(e) We first called cow_083 a model failure because its images looked unlike each other. Looking at all 107 images showed two different cows. Splitting them moved silent error from 1.1% to 1.0% and left tau at 0.58. (f) At first we only reported cow_081/136, cow_068/115 and img_01714 as suspicions. We now correct them in load.py, which moved tau from 0.58 to 0.59.", B)]
+                 "(d) Calibrating on only 8 strangers is noisy: tau ranged 0.51-0.65 across draws. A single fixed tau of 0.60 applied to all splits gave 1.13% silent error, below per-draw calibration (1.27%). "
+                 "(e) We first called cow_083 a model failure because its images looked unlike each other. Looking at all 107 images showed two different cows. Splitting them moved silent error from 1.1% to 1.0% and left tau at 0.58. (f) At first we only reported cow_081/136, cow_068/115 and img_01714 as suspicions. We now correct them in load.py, which moved tau from 0.58 to 0.59. (g) We first left out 13 cows with few images. Using them moved tau to 0.60 and silent error from 0.9% to 1.3% (A17).", B)]
 st.append(PageBreak())
 
 # ---------------- PAGE 4 ----------------
 st += [Paragraph("5. Threshold choice and what to expect", H1),
-       Paragraph("<b>How tau = 0.59 was chosen.</b> For each of 500 random animal-level splits we picked the smallest threshold whose silent-error rate on 8 "
-                 "calibration strangers plus the registered herd is at most 1% (assuming 5% strangers). The median of those thresholds is 0.59 (draw range 0.47-0.64). "
-                 "It was then scored on a different set of 8 test strangers and on later-date images of the registered cows, so the number is not tuned on what it is scored on. "
+       Paragraph("<b>How tau = 0.60 was chosen.</b> For each of 500 random animal-level splits we picked the smallest threshold whose silent-error rate on 8 "
+                 "calibration strangers plus the registered herd is at most 1% (assuming 5% strangers). The median of those thresholds is 0.60 (draw range 0.51-0.65). "
+                 "It was then scored on a different set of 16 test strangers and on later-date images of the registered cows, so the number is not tuned on what it is scored on. "
                  "The 1% target is our assumption and must be agreed with the farm.", B),
        img("threshold_tradeoff.png", 7.6*cm)]
 ft = p3["fixed_tau_table_herd20_mean_over_draws"]      # computed by run_protocol.py (mean test curves over 500 draws)
-rows = [["Threshold (herd of 21)", "Silent error", "Sent to a person"]] + \
+rows = [["Threshold (herd of 26)", "Silent error", "Sent to a person"]] + \
        [[f"{float(t):.2f}" + (" (chosen)" if abs(float(t) - p3["final_tau"]["median_of_draws"]) < 1e-9 else ""),
-         f"{100*ft[t]['silent']:.2f}%", f"{r1(ft[t]['review'])}%"] for t in ("0.55", "0.59", "0.62", "0.7")]
+         f"{100*ft[t]['silent']:.2f}%", f"{r1(ft[t]['review'])}%"] for t in ("0.55", "0.6", "0.62", "0.7")]
 st.append(tbl(rows, [5*cm, 3.5*cm, 3.5*cm], fs=7.2))
-st.append(Paragraph("Fixed-tau runs over all splits; the 0.9% in section 3 is per-draw calibration, which is noisier. "
-                    "At fixed 0.59 the herd-growth table, the rule table and this table all give 0.6-0.7% for a herd of 20-21, from three separate simulations.", S))
+st.append(Paragraph("Fixed-tau runs over all splits; the 1.3% in section 3 is per-draw calibration, which is noisier. "
+                    "At fixed 0.60 the separate herd-growth simulation gives 1.0% for 24 cows and 1.2% for 28, which agrees with this table.", S))
 st += [Paragraph("Herd growth: more cows means more chances of a wrong match", H2),
        img("herd_growth.png", 11.2*cm)]
 tau_f = p3["final_tau"]["median_of_draws"]
@@ -223,18 +223,18 @@ rows = [["Herd size N", "4", "8", "12", "16", "20"],
         ["Rule tau = %.2f + %.3f*ln(N)" % (rl["a"], rl["b"])] + [f"{v1[str(n)]['tau_rule']:.2f}" for n in (4, 8, 12, 16, 20)],
         ["Silent error, rule (test window)"] + [f"{r1(v1[str(n)]['rule']['silent']['mean'])}%" for n in (4, 8, 12, 16, 20)],
         ["Sent to a person, rule"] + [f"{100*v1[str(n)]['rule']['review']['mean']:.0f}%" for n in (4, 8, 12, 16, 20)],
-        ["Silent error, fixed 0.59"] + [f"{r1(v1[str(n)]['fixed']['silent']['mean'])}%" for n in (4, 8, 12, 16, 20)],
-        ["Sent to a person, fixed 0.59"] + [f"{100*v1[str(n)]['fixed']['review']['mean']:.0f}%" for n in (4, 8, 12, 16, 20)]]
+        ["Silent error, fixed 0.60"] + [f"{r1(v1[str(n)]['fixed']['silent']['mean'])}%" for n in (4, 8, 12, 16, 20)],
+        ["Sent to a person, fixed 0.60"] + [f"{100*v1[str(n)]['fixed']['review']['mean']:.0f}%" for n in (4, 8, 12, 16, 20)]]
 st.append(tbl(rows, [5.4*cm]+[2.4*cm]*5, fs=7))
 st.append(Paragraph(
-    "Fitted on the calibration window only (early probes + 8 calibration strangers), scored on the later window with 8 different strangers (300 draws; ranges in step9_tau_rule.json). "
-    f"Cow-disjoint cross-check (fit on 18 cows, score on the other 19; 20 splits; herds 4-10): silent error {r1(cc1['4']['rule']['mean'])}-{r1(cc1['10']['rule']['mean'])}%, so the rule is optimistic on unseen cows. "
+    "Fitted on the calibration window only (early probes + 8 calibration strangers), scored on the later window with 16 different strangers (300 draws; ranges in step9_tau_rule.json). "
+    f"Cow-disjoint cross-check (fit on 21 cows, score on the other 21; 20 splits; herds 4-10): silent error {r1(cc1['4']['rule']['mean'])}-{r1(cc1['10']['rule']['mean'])}%, so the rule is optimistic on unseen cows. "
     f"A 0.5%-target variant (tau = {mv['a']:.2f} + {mv['b']:.3f}*ln(N), added after seeing the cross-check, so a choice and not a blind test) gives "
     f"{r1(min(v['rule']['mean'] for v in cc5.values()))}-{r1(max(v['rule']['mean'] for v in cc5.values()))}% there, with {100*cc5['4']['review']['mean']:.0f}-{100*cc5['10']['review']['mean']:.0f}% of passages sent to a person. "
     f"Above 20 cows the rule is NOT validated (it would ask for {rl['extrapolated_NOT_VALIDATED']['28']:.2f} at 28, {rl['extrapolated_NOT_VALIDATED']['100']:.2f} at 100 cows, which would send most passages to a person).", S))
 st += [Paragraph("Expectations and limits", H2),
-       Paragraph("For a herd near 20: about 8 in 10 passages logged correctly without help, about 2 in 10 sent to a person, about 1 in 100 logged as the wrong cow (cow-level 95% CI 0.4-1.5%; a single herd can range 0-3.7%). "
-                 "Limits: 37 cows only, one farm, two months, the 5% stranger share and 1% target are assumptions, tau from 8 calibration cows is noisy, and a few cows are much worse than the average. "
+       Paragraph("For a herd near 26: about 3 in 4 passages logged correctly without help, a little over 2 in 10 sent to a person, 1.3 in 100 logged as the wrong cow (cow-level 95% CI 0.4-2.7%; a single herd can range 0-3.9%). "
+                 "Limits: 50 cows only, one farm, two months, the 5% stranger share and 1% target are assumptions, tau from 8 calibration cows is noisy, and a few cows are much worse than the average. "
                  "The weights (model.pt) are not in the kit, so we audit the model through its embeddings and cannot test the network itself (for example by perturbing images).", B)]
 st.append(PageBreak())
 
@@ -246,13 +246,13 @@ st += [Paragraph("Memo for the farm manager", T),
                  "and it never included a cow that is not registered. When we tested it the way you would use it, with cows it had never studied, registered days earlier, "
                  "and strangers walking through, the vendor's settings were badly wrong: a stranger was accepted as one of your cows about 9 times out of 10.", MB),
        Paragraph("What the system can do, with the settings we recommend", MH),
-       Paragraph("Out of every 100 cows through the gate: about 79 are recognised correctly by themselves, about 20 are sent to a person to check, "
-                 "and about 1 is wrongly named as another cow without anyone noticing. Those are our best estimates for a herd of about 20 cows; "
-                 "with only 37 cows tested, the 'wrong cow' figure could honestly be anywhere from about half a cow to between 1 and 2 in 100.", MB),
+       Paragraph("Out of every 100 cows through the gate: about 76 are recognised correctly by themselves, about 23 are sent to a person to check, "
+                 "and about 1 is wrongly named as another cow without anyone noticing. Those are our best estimates for a herd of about 26 cows; "
+                 "with only 50 cows tested, the 'wrong cow' figure could honestly be anywhere from about half a cow to almost 3 in 100.", MB),
        Paragraph("Conditions for going ahead", MH),
-       Paragraph("1. Do not use the vendor's settings. Use our stricter setting and have staff check every 'unknown' flag. Plan for about 1 in 5 passages needing a person.<br/>"
+       Paragraph("1. Do not use the vendor's settings. Use our stricter setting and have staff check every 'unknown' flag. Plan for almost 1 in 4 passages needing a person.<br/>"
                  "2. Re-check the settings whenever the herd grows by about a quarter, or when you buy or sell animals. We provide a simple table of settings by herd size, tested up to 20 cows only. More cows means more chances of a look-alike: "
-                 "at 100 cows our rough estimate is about 3 wrong names per 100 unless the settings are tightened further.<br/>"
+                 "at 100 cows our rough estimate is about 4 wrong names per 100 unless the settings are tightened further.<br/>"
                  "3. Do not buy on the vendor's '500 cows' claim. We tested up to 28 cows and the trend goes the wrong way. Ask the vendor to prove it on your herd.<br/>"
                  "4. Do not use it for anything where one wrong name is costly (medication, culling, milk withdrawal) without a second check.<br/>"
                  "5. Pay in stages: a trial period first, final payment after the trial numbers match what we describe here.", MB),
@@ -271,8 +271,8 @@ st += [Paragraph("Memo for the farm manager", T),
 import diagrams
 main3 = p3["main"]; un = p1["unseen"]
 diagrams.pipeline(F / "pipeline.png", tau_f)
-diagrams.protocol(F / "protocol.png", un["actually_trained"] + un["truly_unseen"], un["actually_trained"], un["truly_unseen"], main3["n_pool"] + len(json.load(open(O / "step10_extra_cows.json"))["left_out"]),
-                  main3["n_pool"], main3["herd_size"], p3["settings"]["cal_strangers"], p3["settings"]["test_strangers"])
+diagrams.protocol(F / "protocol.png", un["actually_trained"] + un["truly_unseen"], un["actually_trained"], un["truly_unseen"], main3["n_pool"] + main3["n_test_only"],
+                  main3["n_pool"], main3["herd_size"], p3["settings"]["cal_strangers"], p3["settings"]["test_strangers"] + main3["n_test_only"])
 AB = ParagraphStyle("AB", parent=B, fontSize=9.4, leading=12.6, spaceAfter=3)
 bf, af = ev["stage3_fair_before_0.28"], ev["stage3_fair_after_chosen"]; ex3 = ev["stage3a_calibration_examples"]
 rr = lambda s, k: f"{r1(s['row_rates'][k])}%"
@@ -288,7 +288,7 @@ pages = [
          "each step writes its results to outputs/ and later steps read them from there. The threshold is chosen once, in step 4. "
          "herd_growth, per_cow_lighting and tau_rule in step 6 read it from the file, so it is never typed by hand.")],
  [figure("A2. The fair protocol: which cows and which dates", "protocol.png", 17.0,
-         f"how the {un['actually_trained'] + un['truly_unseen']} ids become the {main3['n_pool']} cows we test on, how each split divides them into three groups, and which dates each part uses.",
+         f"how the {un['actually_trained'] + un['truly_unseen']} ids become the {main3['n_pool'] + main3['n_test_only']} cows we test on, how each split divides them into three groups, and which dates each part uses.",
          "the cows are new to the model, the test images are days later than the registration images, and the threshold is tested on strangers that were not used to choose it. "
          "The vendor's test had none of these three protections.")],
  [figure("A3. Stage 1: the vendor's own test", "eval_1_vendor_test.png", 11.0,
@@ -302,21 +302,21 @@ pages = [
          f"Registered cows sent to a person rise from {rr(bf, 'FN')} to {rr(af, 'FN')}.",
          "a stricter threshold stops most strangers, and the price is more checks by a person. We accept that price because a check is visible, while a wrong name is not."),
   figure("A6. Registered cows and strangers overlap", "score_separation.png", 15.0,
-         "for every image, the similarity to its best match in the herd. Orange: registered cows. Blue: strangers. Red line: 0.28. Black line: 0.59.",
-         "most strangers lie to the right of 0.28, so they pass. At 0.59 most of them are stopped, but the two groups overlap, so no threshold is perfect.")],
+         "for every image, the similarity to its best match in the herd. Orange: registered cows. Blue: strangers. Red line: 0.28. Black line: 0.60.",
+         "most strangers lie to the right of 0.28, so they pass. At 0.60 most of them are stopped, but the two groups overlap, so no threshold is perfect.")],
  [figure("A7. Four thresholds side by side", "eval_3a_four_thresholds.png", 14.5,
-         f"the same confusion matrix at 0.28, 0.40, 0.59 and 0.70. Wrong names without warning (silent error) go from {pct(ex3['0.28'], 'silent')} to {pct(ex3['0.40'], 'silent')}, "
-         f"{pct(ex3['0.59'], 'silent')} and {pct(ex3['0.70'], 'silent')}; images sent to a person from {pct(ex3['0.28'], 'review')} to {pct(ex3['0.70'], 'review')}.",
-         "0.28 and 0.40 are too loose. 0.70 is safe but sends about half of the passages to a person. 0.59 is close to our 1% target with far fewer checks.")],
+         f"the same confusion matrix at 0.28, 0.40, 0.60 and 0.70. Wrong names without warning (silent error) go from {pct(ex3['0.28'], 'silent')} to {pct(ex3['0.40'], 'silent')}, "
+         f"{pct(ex3['0.60'], 'silent')} and {pct(ex3['0.70'], 'silent')}; images sent to a person from {pct(ex3['0.28'], 'review')} to {pct(ex3['0.70'], 'review')}.",
+         "0.28 and 0.40 are too loose. 0.70 is safe but sends about half of the passages to a person. 0.60 is close to our 1% target with far fewer checks.")],
  [figure("A8. The trade-off over all thresholds", "threshold_tradeoff.png", 15.5,
          "red: wrong names without warning. Blue: passages sent to a person. The dotted line is the 1% target. The shaded area shows how much the 500 splits differ.",
          "moving right lowers the red line and raises the blue one. We take the smallest threshold that brings red down to about 1%."),
   figure("A9. A bigger herd makes mistakes more likely", "herd_growth.png", 17.0,
-         f"left: silent error at a fixed 0.59, measured with 4 to 28 cows (red) and estimated beyond that (grey). Right: the threshold needed to stay at 1%.",
+         f"left: silent error at a fixed 0.60, measured with 4 to 28 cows (red) and estimated beyond that (grey). Right: the threshold needed to stay at 1%.",
          f"more registered cows means more chances to look like one of them. The error grows from {share(p4['measured']['4']['silent']['mean'])} with 4 cows to {share(p4['measured']['28']['silent']['mean'])} with 28. "
          "The grey points are an estimate, not a measurement.")],
  [figure("A10. A threshold that follows the herd size", "tau_rule.png", 17.0,
-         "left: the threshold chosen for each herd size and the line fitted to it. Right: silent error with this rule (green) and with a fixed 0.59 (red).",
+         "left: the threshold chosen for each herd size and the line fitted to it. Right: silent error with this rule (green) and with a fixed 0.60 (red).",
          "a small herd can use a lower threshold and needs fewer checks. The rule is tested for 4 to 20 cows only."),
   figure("A11. Some cows are harder, and dark images are harder", "per_cow_lighting.png", 17.0,
          f"left: how many cows reach each success rate. Right: success rate for dark, middle and bright images.",
@@ -339,25 +339,24 @@ pages = [
          "the videos simply show several cows. We first took this for a label problem, checked it, and removed it from the list.")],
 ]
 x10 = json.load(open(O / "step10_extra_cows.json"))
-xm, x2, x3 = x10["main"], x10["test2_more_strangers"], x10["test3_own_dates"]
-xi, xv = x10["test1_independent"][f"{x10['tau']:.2f}"], x10["test1_independent"]["0.28"]
-line = lambda name, d, c, t: [name, d["cows"], f"{d['herd']} / {c} / {t}", f"{d['tau']['median']:.2f}", f"{pct(d['silent'])} ({ci(d['silent'])})", pct(d["review"]), pct(d["false_accept"])]
+xm, x0, wn = x10["main"], x10["without_the_13"], x10["most_common_wrong_names"][0]
+line = lambda name, d: [name, d["cows"], f"{d['herd']} / {d['cal_strangers']} / {d['test_strangers']}", f"{d['tau']['median']:.2f}", f"{pct(d['silent'])} ({ci(d['silent'])})", pct(d["review"]), pct(d["false_accept"])]
 pages.append([
- figure("A17. The 13 cows we left out, and what they still tell us", "left_out_cows.png", 13.5,
-        "how many images each left-out cow has in each period. Red: fewer than the protocol needs. The numbers skip images taken in the 5-day gap.",
-        "most of these cows lack images, or have them on the wrong dates. A cow like that cannot be registered and then tested. It can still walk up as a stranger, because a stranger needs no registration."),
- [Paragraph(f"<b>Test 1, independent.</b> {x10['n_strangers']} left-out cows walk up as strangers. They had no part in choosing the threshold. "
-            f"At {x10['tau']:.2f} they are accepted by mistake {r1(xi['mean_over_cows'])}% of the time (average over cows, 95% CI {r1(xi['ci'][0])}-{r1(xi['ci'][1])}%); at 0.28 it is {r1(xv['mean_over_cows'])}%. "
-            f"Counted by image it is {r1(xi['by_image'])}% at {x10['tau']:.2f}, because cow_009 has the most images and is accepted {100*max(r['accepted_as_stranger'] for r in x10['left_out']):.0f}% of the time.", AB),
-  Paragraph("<b>Tests 2 and 3, more cows in the protocol.</b> Test 2 adds the left-out cows as strangers, half for choosing and half for testing. "
-            f"Test 3 gives {len(x3['added'])} of them their own registration, gap and test dates. The herd stays at {xm['herd']}, so the rows can be compared.", AB),
-  tbl([["", "Usable cows", "Registered / strangers to choose / to test", "Threshold", "Silent error (95% CI)", "To a person", "Stranger accepted"],
-       line("Main protocol", xm, p3["settings"]["cal_strangers"], p3["settings"]["test_strangers"]),
-       line("Test 2: more strangers", x2, x2["cal_strangers"], x2["test_strangers"]),
-       line("Test 3: own dates", x3, x3["cal_strangers"], x3["test_strangers"])], [3.4*cm, 1.7*cm, 3.9*cm, 1.8*cm, 3.1*cm, 1.7*cm, 1.9*cm], fs=7.4),
+ figure("A17. The 13 cows with few images, and how we use them", "few_image_cows.png", 12.5,
+        "how many images each of these cows has in each period. Red: fewer than needed. The numbers skip images taken in the 5-day gap.",
+        "five of them have enough images to be registered and to choose the threshold, so they are used like any other cow. A cow with no test images still counts, because other cows can be confused with it. "
+        "The other eight cannot be registered. They walk up as strangers in the test, because a stranger needs no registration."),
+ [Paragraph("<b>What changed.</b> Our first version left these 13 cows out. We changed the rule after seeing its results, so we show both:", AB),
+  tbl([["", "Cows used", "Registered / strangers to choose / to test", "Threshold", "Silent error (95% CI)", "To a person", "Stranger accepted"],
+       line("First version, 13 cows left out", x0), line("Now, all cows used", xm)], [3.4*cm, 1.7*cm, 3.9*cm, 1.8*cm, 3.1*cm, 1.7*cm, 1.9*cm], fs=7.4),
   Spacer(1, 4),
-  Paragraph(f"<b>What it means:</b> the threshold is {xm['tau']['median']:.2f}, {x2['tau']['median']:.2f} and {x3['tau']['median']:.2f}. The error rates move a little, inside the uncertainty we already report. "
-            "We added these tests after the main protocol was fixed, so its rules and numbers did not change.", AB)]])
+  Paragraph("<b>What it means:</b> fewer strangers are accepted, but silent error is higher and passes our 1% target. The herd is bigger, and one new cow is easily confused with another (A18). "
+            "The new numbers are less flattering and closer to a real farm, so they are the ones we report.", AB)]])
+pages.append([
+ figure("A18. Why cow_060 is logged as cow_009", "pair_cow_060_cow_009.png", 17.0,
+        "both cows are black with two white patches, but the patches differ. In most images of cow_060 the left patch is far from the edge. On 2 March the image is cut and turned, so the patch touches the left edge, as it does on cow_009.",
+        f"these are two different cows: both are present on 11 of the same days. {wn['logged_as']} accounts for {100*wn['share_of_wrong_names']:.0f}% of all wrong names in the test, always for {wn['cow']}. "
+        "This is a model error caused by how the image is cut, not a label error. Several images per passage, or a check that the whole back is visible, should help.")])
 for k, figs in enumerate(pages):
     st.append(PageBreak())
     if k == 0:
