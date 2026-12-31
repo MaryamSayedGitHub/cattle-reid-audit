@@ -19,10 +19,10 @@ def pool(kit_data):
     return P.make_pool(meta, splits)
 
 
-def test_pool_contains_only_never_trained_animals_and_excludes_suspects(kit_data, pool):
+def test_pool_contains_only_never_trained_animals_and_no_duplicate_ids(kit_data, pool):
     _, _, splits, _ = kit_data
     assert set(pool["animals"]).isdisjoint(set(splits.animal_id))
-    assert set(pool["animals"]).isdisjoint(set(P.EXCLUDE_DEFAULT))
+    assert {"cow_081", "cow_115"}.isdisjoint(pool["animals"]) and "cow_136" in pool["animals"]    # merged in load.py
     assert len(pool["animals"]) == 37
 
 

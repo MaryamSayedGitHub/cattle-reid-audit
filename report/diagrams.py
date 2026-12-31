@@ -28,12 +28,12 @@ def canvas(w, h):
 
 
 def pipeline(path, tau):
-    steps = [("1. Load the data", "load.py", "Read the table and the embeddings.\nGive the second cow in cow_083 its own id.", BLUE),
+    steps = [("1. Load the data", "load.py", "Read the table and the embeddings.\nCorrect the wrong ids (cow_083, 081, 115, one image).", BLUE),
              ("2. Audit the vendor", "audit_vendor, open_set_preview", "Repeat the 99.7%. Then ask: were the test cows really new?", GREY),
              ("3. Check the data", "check_videos, check_mislabels,\ncheck_081_136, pair_grid", "Look for wrong labels and for one cow under two ids.", GREY),
              ("4. Fair protocol", "run_protocol (uses protocol.py)", f"500 random splits. Choose the threshold ({tau}),\nthen test it on other cows.", GREEN),
              ("5. Confusion matrices", "evaluation_pipeline", "Compare: vendor test, then unseen cows, then our protocol.", GREEN),
-             ("6. Stress checks", "robustness, herd_growth,\nper_cow_lighting, tau_rule", "Does it hold with other dates, more cows, dark images?", YELLOW),
+             ("6. Stress checks", "robustness, extra_cows, herd_growth,\nper_cow_lighting, tau_rule", "Does it hold with other dates, more cows, dark images?", YELLOW),
              ("7. Build the report", "build_report", "Read every result from outputs/ and write the PDF.", BLUE)]
     h, gap = .86, .3
     fig, ax = canvas(9.6, len(steps) * (h + gap) - gap + .2)
@@ -47,14 +47,14 @@ def pipeline(path, tau):
     fig.savefig(path, dpi=150); plt.close(fig)
 
 
-def protocol(path, ids, trained, unseen, pool, herd, cal, test):
+def protocol(path, ids, trained, unseen, cows, pool, herd, cal, test):
     fig, ax = canvas(9.6, 6.9)
     box(ax, 3.3, 6.1, 3.0, .7, f"{ids} ids in the data", size=11)
     arrow(ax, 4.2, 6.1, 2.2, 5.6); arrow(ax, 5.4, 6.1, 6.9, 5.6)
     box(ax, .5, 4.8, 3.4, .8, f"{trained} ids: seen in training", "not used: the model knows them", RED)
-    box(ax, 5.2, 4.8, 3.9, .8, f"{unseen} ids = {unseen + 1} cows: never seen", "cow_083 holds two cows", GREEN)
+    box(ax, 5.2, 4.8, 3.9, .8, f"{unseen} ids = {cows} cows: never seen", "after correcting the wrong ids", GREEN)
     arrow(ax, 6.2, 4.8, 3.0, 4.35); arrow(ax, 7.4, 4.8, 7.4, 4.35)
-    box(ax, .5, 3.55, 3.4, .8, f"{unseen + 1 - pool} cows left out", "too few images, or missing dates", RED)
+    box(ax, .5, 3.55, 3.4, .8, f"{cows - pool} cows left out", "too few images, or missing dates", RED)
     box(ax, 5.2, 3.55, 3.9, .8, f"{pool} cows used", "mixed again in each of the 500 splits", GREEN)
     for x in (1.7, 4.8, 7.9):
         arrow(ax, 7.1, 3.55, x, 3.1)

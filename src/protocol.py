@@ -1,7 +1,7 @@
 """Fair open-set evaluation protocol (step 3) - library of functions.
 
 Design (each choice is justified in the report):
-  * POOL      = animals the vendor model NEVER trained on (51), minus label-suspect animals.
+  * POOL      = animals the vendor model NEVER trained on (50 after the label fixes in load.py).
   * TIME      = gallery (enrolment) images from the first days, probe images 5+ days later.
                 (a video never spans two dates, so this also guarantees video-disjoint.)
   * ROLES     = per random draw the pool animals are split BY ANIMAL into
@@ -15,7 +15,7 @@ import pandas as pd
 CUTOFF = "2020-02-16"      # gallery images: dates <= cutoff
 GAP_DAYS = 5               # probes start >= cutoff + gap  -> 2020-02-21
 SPLIT_PROBE = "2020-03-01"  # probes before: calibration window, from here: test window
-EXCLUDE_DEFAULT = ("cow_081", "cow_136")   # suspected same cow / id switch (data_issues.csv)
+EXCLUDE_DEFAULT = ()       # ids kept out by hand: none, label problems are corrected in load.py
 # thresholds 0.20, 0.21, ..., 0.99. Starts below the vendor's 0.28 so that value is scored exactly, not snapped to 0.30.
 GRID = np.round(np.linspace(0.20, 0.99, 80), 3)
 G_DEFAULT = 10             # enrolment images per animal

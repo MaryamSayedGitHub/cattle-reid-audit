@@ -74,7 +74,7 @@ def summarize(truth, registered, best, match, tau, share, n_boot=2000, seed=0):
 
 def default_tau():
     f = OUT / "step3_protocol.json"
-    return float(json.loads(f.read_text())["final_tau"]["median_of_draws"]) if f.is_file() else 0.58
+    return float(json.loads(f.read_text())["final_tau"]["median_of_draws"]) if f.is_file() else 0.59
 
 
 def rule_tau(n):

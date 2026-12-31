@@ -26,9 +26,14 @@ def check_inputs():
         raise SystemExit(f"KIT={KIT} is missing: {', '.join(missing)}. Is KIT the inner folder that holds data/, embeddings/, vendor/?")
 
 
-# cow_083 holds two different cows (data_issues.csv): two coat patterns, 51 and 56 images, both present on the same dates.
-# One group keeps the id, the other gets a new one. The kit files are never changed, only the table in memory.
+# Label fixes (evidence in data_issues.csv). The kit files are never changed, only the table in memory.
+# 1. cow_083 holds two different cows (data_issues.csv): two coat patterns, 51 and 56 images, both present on the same dates.
+# One group keeps the id, the other gets a new one.
 SPLIT_ID, NEW_ID = "cow_083", "cow_083b"
+# 2. One cow under two ids. cow_068 was used in training, so cow_115 is a trained cow too and leaves the fair protocol.
+SAME_COW = {"cow_081": "cow_136", "cow_115": "cow_068"}
+# 3. A single image stored under the wrong cow.
+WRONG_IMAGE = {"img_01714": ("cow_095", "cow_001")}      # image: (id as delivered, corrected id)
 
 
 def two_groups(x):
@@ -46,19 +51,23 @@ def two_groups(x):
     return group
 
 
-def fix_labels(meta, emb):
-    """Copy of meta in which the second cow inside SPLIT_ID has its own id (NEW_ID)."""
-    rows = np.flatnonzero(meta.animal_id == SPLIT_ID)
-    if len(rows) == 0:
-        return meta
+def fix_labels(meta, emb, merge=True):
+    """Copy of meta with corrected ids. merge=False applies fix 1 only: the checks that show the evidence for
+    fixes 2 and 3 need to see the two ids and the wrong image as they were delivered."""
     meta = meta.copy()
-    meta.loc[meta.index[rows[two_groups(emb[rows]) == 1]], "animal_id"] = NEW_ID
+    rows = np.flatnonzero(meta.animal_id == SPLIT_ID)
+    if len(rows):
+        meta.loc[meta.index[rows[two_groups(emb[rows]) == 1]], "animal_id"] = NEW_ID
+    if merge:
+        for image, (old, new) in WRONG_IMAGE.items():
+            meta.loc[(meta.image_id == image) & (meta.animal_id == old), "animal_id"] = new
+        meta["animal_id"] = meta.animal_id.replace(SAME_COW)
     return meta
 
 
-def load(fix=True):
+def load(fix=True, merge=True):
     """Return (meta, emb, splits, train_animals); meta rows align with emb rows.
-    fix=True: ids corrected by fix_labels. fix=False: ids exactly as delivered (used to audit the vendor's own numbers)."""
+    fix=True: ids corrected by fix_labels (merge: see there). fix=False: ids exactly as delivered (used to audit the vendor's own numbers)."""
     check_inputs()
     meta = pd.read_csv(KIT / "data" / "metadata.csv")
     index = pd.read_csv(KIT / "embeddings" / "index.csv")
@@ -70,7 +79,7 @@ def load(fix=True):
     splits = pd.read_csv(KIT / "vendor" / "splits.csv")
     train_animals = (KIT / "vendor" / "train_animals.txt").read_text().split()
     if fix:
-        meta = fix_labels(meta, emb)
+        meta = fix_labels(meta, emb, merge)
     return meta, emb, splits, train_animals
 
 

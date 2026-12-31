@@ -21,12 +21,15 @@ VENDOR_TAU = 0.28
 meta, emb, splits, _ = load()
 
 
-def one_draw(pool, i, s=P.STRANGER_SHARE, target=P.SILENT_TARGET, G=P.G_DEFAULT):
+def one_draw(pool, i, s=P.STRANGER_SHARE, target=P.SILENT_TARGET, G=P.G_DEFAULT, n_c=N_CAL_STRANGERS, n_t=N_TEST_STRANGERS):
+    """One random split. pool["extra"] (optional, extra_cows.py) holds cows that can only be strangers:
+    half of them join the calibration strangers, the other half the test strangers."""
     rng = np.random.default_rng([0, i])
     perm = list(rng.permutation(pool["animals"]))
-    C = perm[:N_CAL_STRANGERS]
-    T = perm[N_CAL_STRANGERS:N_CAL_STRANGERS + N_TEST_STRANGERS]
-    R = perm[N_CAL_STRANGERS + N_TEST_STRANGERS:]
+    C, T, R = perm[:n_c], perm[n_c:n_c + n_t], perm[n_c + n_t:]
+    if pool.get("extra"):
+        x = list(np.random.default_rng([12, i]).permutation(pool["extra"]))
+        C, T = C + x[:len(x) // 2], T + x[len(x) // 2:]
     cal = P.score(emb, pool, R, pool["early"], C, ["early", "late"], rng, G)
     tst = P.score(emb, pool, R, pool["late"], T, ["early", "late"], rng, G)
     cv_cal, cv_tst = P.curves(cal, s), P.curves(tst, s)
@@ -40,14 +43,15 @@ def band(x):
                 hi=round(float(np.percentile(x, 97.5)), 4))
 
 
-def run(exclude=P.EXCLUDE_DEFAULT, s=P.STRANGER_SHARE, n=N_DRAWS, collect=False, meta_=None):
-    pool = P.make_pool(meta if meta_ is None else meta_, splits, exclude)
+def run(exclude=P.EXCLUDE_DEFAULT, s=P.STRANGER_SHARE, n=N_DRAWS, collect=False, meta_=None, pool=None,
+        n_c=N_CAL_STRANGERS, n_t=N_TEST_STRANGERS):
+    pool = pool or P.make_pool(meta if meta_ is None else meta_, splits, exclude)
     rows = {k: [] for k in ["tau", "silent", "review", "auto_correct", "ok_known", "wrong_known",
                             "false_accept", "v_silent", "v_review", "v_false_accept", "v_wrong_known"]}
-    per_animal = {a: dict(kn=0, ok=0, wrong=0, unk=0, sn=0, fa=0) for a in pool["animals"]}
+    per_animal = {a: dict(kn=0, ok=0, wrong=0, unk=0, sn=0, fa=0) for a in pool["animals"] + pool.get("extra", [])}
     cal_curves, tst_curves, known_scores, stranger_scores = [], [], [], []
     for i in range(n):
-        d = one_draw(pool, i, s)
+        d = one_draw(pool, i, s, n_c=n_c, n_t=n_t)
         m = P.at(d["cv_tst"], d["tau"])
         v = P.at(d["cv_tst"], VENDOR_TAU)
         rows["tau"].append(d["tau"])
@@ -68,7 +72,7 @@ def run(exclude=P.EXCLUDE_DEFAULT, s=P.STRANGER_SHARE, n=N_DRAWS, collect=False,
         if collect:
             cal_curves.append(d["cv_cal"]); tst_curves.append(d["cv_tst"])
             known_scores.append(t["best"][t["known"]]); stranger_scores.append(t["best"][~t["known"]])
-    out = dict(n_pool=len(pool["animals"]), herd_size=len(pool["animals"]) - N_CAL_STRANGERS - N_TEST_STRANGERS,
+    out = dict(n_pool=len(pool["animals"]), herd_size=len(pool["animals"]) - n_c - n_t,
                tau_per_draw=band(rows["tau"]),
                procedure_on_test={k: band(rows[k]) for k in ["silent", "review", "auto_correct", "ok_known",
                                                              "wrong_known", "false_accept"]},
@@ -108,11 +112,10 @@ if __name__ == "__main__":
     main, aux = run(collect=True)
     res["main"] = main
 
-    # ---- sensitivity: keep the suspected duplicates / different stranger traffic share ----
-    # cow_081 / cow_136 cannot be in the pool on their own (136 has no probes, 081 has no gallery);
-    # sensitivity = treat them as ONE cow (merge ids), which is what the evidence suggests.
-    merged = meta.copy(); merged.loc[merged.animal_id == "cow_081", "animal_id"] = "cow_136"
-    res["sensitivity_merge_081_136"] = run(exclude=(), n=200, meta_=merged)
+    # ---- sensitivity: ids not merged / different stranger traffic share ----
+    # what if the farm says cow_068 / cow_115 and cow_081 / cow_136 are different cows? Then nothing is merged:
+    # cow_115 stays in the pool, cow_081 (no gallery) and cow_136 (no probes) are left out.
+    res["sensitivity_without_merging"] = run(meta_=load(merge=False)[0])
     for s in (0.01, 0.10):
         res[f"sensitivity_stranger_share_{s}"] = run(s=s, n=200)
 
@@ -139,7 +142,7 @@ if __name__ == "__main__":
     mean_t = {k: np.mean([c[k] for c in aux["tst"]], 0) for k in aux["tst"][0]}
     res["fixed_tau_table_herd20_mean_over_draws"] = {
         str(t): {k: round(P.at(mean_t, t)[k], 4) for k in ("silent", "review", "auto_correct", "false_accept")}
-        for t in (0.50, 0.55, 0.58, 0.60, 0.62, 0.65, 0.70)}
+        for t in sorted({0.50, 0.55, 0.58, 0.60, 0.62, 0.65, 0.70, res["final_tau"]["median_of_draws"]})}
     (OUT / "step3_protocol.json").write_text(json.dumps(res, indent=2))
 
     # ---- figures ----

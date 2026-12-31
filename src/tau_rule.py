@@ -9,7 +9,7 @@ How (no tuning on the data it is scored on):
   FIT      per herd size N, pick the smallest tau with silent error <= target on the CALIBRATION window
            (early probes of the herd + 8 calibration strangers), averaged over draws. Fit tau = a + b*ln(N).
   VALIDATE the rule on the TEST window (later probes of the herd + 8 DIFFERENT test strangers), and compare
-           with the single fixed tau of run_protocol.py (0.58). NOTE: calibration and validation draws use the same 37 cows
+           with the single fixed tau of run_protocol.py. NOTE: calibration and validation draws use the same 37 cows
            (different permutations), so this validation is not cow-disjoint; the cow-disjoint check below is the honest one.
   CROSS-CHECK on cows: split the 37 cows into two disjoint halves (18 and 19); fit on one half, evaluate on the other.
 Silent-error target and stranger share are parameters (TARGET, S), so a changed requirement = changed argument.
@@ -27,7 +27,7 @@ from load import OUT, final_tau, load
 TARGET, S = P.SILENT_TARGET, P.STRANGER_SHARE
 SIZES = [4, 8, 12, 16, 20]            # N + 8 cal strangers + 8 test strangers <= 37 cows
 N_DRAWS = 300
-FIXED = final_tau()                   # the single threshold from run_protocol.py (0.58), compared with the rule
+FIXED = final_tau()                   # the single threshold from run_protocol.py, compared with the rule
 
 
 def fit_rule(taus_by_n):
@@ -59,7 +59,7 @@ def cal_taus(emb, pool, animals, sizes, n_c, n_draws, seed, target=TARGET, s=S):
 
 
 def evaluate(emb, pool, animals, sizes, n_t, n_draws, seed, rule, s=S):
-    """Test window + disjoint strangers; rule threshold vs fixed 0.58, per herd size."""
+    """Test window + disjoint strangers; rule threshold vs the fixed one, per herd size."""
     res = {n: {"rule": [], "fixed": []} for n in sizes}
     for i in range(n_draws):
         rng = np.random.default_rng([seed, i])
@@ -94,7 +94,7 @@ if __name__ == "__main__":
         ev = evaluate(emb, pool, A, SIZES, 8, N_DRAWS, seed=10, rule=(a, b))
         main_all[tgt] = {str(n): dict(tau_cal=cal[n], tau_rule=tau_for(n, a, b),
                          rule={k: summ(ev[n]["rule"], k) for k in ("silent", "review", "auto_correct", "false_accept")},
-                         fixed_058={k: summ(ev[n]["fixed"], k) for k in ("silent", "review", "auto_correct", "false_accept")}) for n in SIZES}
+                         fixed={k: summ(ev[n]["fixed"], k) for k in ("silent", "review", "auto_correct", "false_accept")}) for n in SIZES}
         cross = {n: {"rule": [], "review": [], "fixed": []} for n in sizes_h}
         for r in range(reps):
             rng = np.random.default_rng([11, r]); perm = list(rng.permutation(A))
@@ -134,7 +134,7 @@ if __name__ == "__main__":
     ax[0].plot(xs, [a + b * np.log(x) for x in xs], "-", label=f"rule {a:.2f}{b:+.2f}*ln(N)")
     ax[0].axhline(FIXED, color="gray", ls=":", label=f"fixed {FIXED}"); ax[0].axvline(20.5, color="k", ls="--", lw=.8)
     ax[0].set_xlabel("registered herd size N"); ax[0].set_ylabel("threshold"); ax[0].legend(fontsize=7); ax[0].set_title("Threshold rule (right of dashed line: not validated)", fontsize=9)
-    for k, c in (("rule", "tab:green"), ("fixed_058", "tab:red")):
+    for k, c in (("rule", "tab:green"), ("fixed", "tab:red")):
         m = [main[str(n)][k]["silent"] for n in SIZES]
         ax[1].errorbar(ns + (0.3 if k == "rule" else -0.3), [x["mean"] for x in m], yerr=[[x["mean"] - x["lo"] for x in m], [x["hi"] - x["mean"] for x in m]], fmt="o-", color=c, capsize=2, label=k)
     ax[1].axhline(TARGET, color="k", ls=":"); ax[1].set_xlabel("registered herd size N"); ax[1].set_ylabel("silent error on test window"); ax[1].legend(fontsize=8)

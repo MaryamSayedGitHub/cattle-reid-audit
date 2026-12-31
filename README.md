@@ -5,7 +5,7 @@ farm gate actually experience, and which threshold should it run at.
 
 **Verdict: conditional go, with human review of every "unknown".** The vendor's 99.7% rank-1 is arithmetically correct but
 comes from a test that reuses the training cows. On cows the model never saw, with strangers at the gate, the vendor's
-threshold of 0.28 accepts 92.3% of strangers as registered cows. At our threshold of **0.58**, about 1 passage in 100 is
+threshold of 0.28 accepts 92.5% of strangers as registered cows. At our threshold of **0.59**, about 1 passage in 100 is
 logged as the wrong cow and about 1 in 5 goes to a person.
 
 Full report with the memo for the farm manager: [report/audit_report.pdf](report/audit_report.pdf) (5 pages, then an appendix with
@@ -24,12 +24,12 @@ Which cows and which dates the fair protocol (step 4) uses.
 
 ## Results
 
-| Measure (herd of 21 never-trained cows, 5% strangers) | Vendor threshold 0.28 | Our threshold 0.58 |
+| Measure (herd of 21 never-trained cows, 5% strangers) | Vendor threshold 0.28 | Our threshold 0.59 |
 |---|---|---|
-| Stranger logged as a registered cow | 92.3% (75.0-99.8%) | 7.6% (4.3-11.6%) |
-| Silent error: passage logged as the wrong cow | 6.7% (4.6-10.4%) | 1.0% (0.4-1.6%) |
-| Sent to a person ("unknown") | 0.4% | 19.7% (14.5-25.4%) |
-| Logged correctly without help | not reported | 79.4% (73.4-84.8%) |
+| Stranger logged as a registered cow | 92.5% (75.1-99.5%) | 7.2% (4.1-10.9%) |
+| Silent error: passage logged as the wrong cow | 6.9% (4.9-10.2%) | 0.9% (0.4-1.5%) |
+| Sent to a person ("unknown") | 0.4% | 20.5% (15.3-26.6%) |
+| Logged correctly without help | not reported | 78.6% (72.1-84.0%) |
 
 Vendor column: 2.5-97.5% range over 500 random animal-level splits. Our column: cow-level bootstrap (2,000 resamples), because
 images of one cow are not independent. Source: `outputs/step3_protocol.json`.
@@ -56,8 +56,8 @@ trained on. The vendor's 0.28 (red) lies in the bulk of the stranger scores, so 
 |---|---|---|---|---|
 | 1. Vendor test: the 94 trained cows, new images | 0.28 | 99.7% | not tested | - |
 | 2. Same gallery, 51 never-trained ids added as unknown | 0.28 | 99.7% | 0.0% | 49.8% |
-| 3. Fair protocol, before | 0.28 | 97.4% | 8.7% | 53.1% |
-| 3. Fair protocol, after | chosen per split (median 0.58) | 83.5% | 92.4% | 88.0% |
+| 3. Fair protocol, before | 0.28 | 97.3% | 8.6% | 53.0% |
+| 3. Fair protocol, after | chosen per split (median 0.59) | 82.7% | 92.8% | 87.8% |
 
 Known accuracy = registered cow logged under its own id. Unknown accuracy = stranger called "unknown". Balanced = their mean.
 
@@ -69,16 +69,32 @@ Stage 2: the vendor's own setup never says "unknown". All 2,376 images of the 51
 
 ![Before and after](outputs/figures/eval_3_before_after.png)
 
-Stage 3: false positives fall from 91.3% to 7.6%; the price is that 15.8% of registered-cow images go to a person. These cells
-pool all images of the 500 splits; the 92.3% in the results table is the median split.
+Stage 3: false positives fall from 91.4% to 7.2%; the price is that 16.7% of registered-cow images go to a person. These cells
+pool all images of the 500 splits; the 92.5% in the results table is the median split.
 
 ![Four thresholds](outputs/figures/eval_3a_four_thresholds.png)
 
 Four example thresholds on the calibration part. 0.28 and 0.40 miss the 1% silent-error target; 0.70 meets it but sends half
-of the passages to a person; 0.58 sits at it (1.0%) with far less review. The protocol itself tries 80 thresholds, never on the test part.
+of the passages to a person; 0.59 meets it (0.9%) with far less review. The protocol itself tries 80 thresholds, never on the test part.
 
-Plain accuracy is not used to choose: with 5% strangers it favours the vendor threshold (93.0% vs 84.0%), because strangers are
+Plain accuracy is not used to choose: with 5% strangers it favours the vendor threshold (92.9% vs 83.2%), because strangers are
 rare and a check by a person counts the same as a wrong name. Source: `outputs/evaluation_pipeline.json`.
+
+### The 13 cows left out of the protocol
+
+![Left-out cows](outputs/figures/left_out_cows.png)
+
+They have too few images, or none in one of the periods (red), so they cannot be registered and then tested. `src/extra_cows.py`
+still uses them, next to the main protocol and without changing it:
+
+| | Threshold | Silent error | Sent to a person | Stranger accepted |
+|---|---|---|---|---|
+| Main protocol | 0.59 | 0.9% (0.4-1.5%) | 20.5% | 7.2% |
+| More strangers (14 to choose, 15 to test) | 0.59 | 0.9% (0.4-1.5%) | 20.6% | 7.3% |
+| Own dates for 6 of them (43 usable cows) | 0.58 | 1.4% (0.5-2.4%) | 18.1% | 9.3% |
+
+As an independent test at the fixed 0.59, they are accepted by mistake 3.5% of the time, averaged over
+cows (9.1% counted by image, because of cow_009), against 95.3% at 0.28.
 
 ### Choosing the threshold
 
@@ -86,28 +102,32 @@ rare and a check by a person counts the same as a wrong name. Source: `outputs/e
 
 Raising the threshold lowers silent errors (red) and sends more passages to a person (blue). For each of 500 splits, the
 smallest threshold with silent error at most 1% is picked on calibration cows and dates, then scored on different cows and
-later dates. The median is 0.58 (range 0.47-0.65). The 1% target and the 5% stranger share are assumptions to agree with the farm.
+later dates. The median is 0.59 (range 0.47-0.64). The 1% target and the 5% stranger share are assumptions to agree with the farm.
 
 ### Bigger herd, more wrong matches
 
 ![Herd growth](outputs/figures/herd_growth.png)
 
-At a fixed 0.58, silent error rises from 0.1% with 4 cows to 1.2% with 28 (measured). Grey points are a model extrapolation,
-not a measurement: about 4% at 100 cows and 19% at 500. The vendor's "up to 500 cows" claim is not supported.
+At a fixed 0.59, silent error rises from 0.1% with 4 cows to 0.9% with 28 (measured). Grey points are a model extrapolation,
+not a measurement: about 3% at 100 cows and 15% at 500. The vendor's "up to 500 cows" claim is not supported.
 
 ![Threshold rule](outputs/figures/tau_rule.png)
 
-A threshold that grows with herd size, tau = 0.24 + 0.116·ln(N), keeps silent error near 1% for 4 to 20 cows on the test
-window. On fully separate cows it gives 1.1-1.3%, so it is slightly optimistic. Above 20 cows it is not validated.
+A threshold that grows with herd size, tau = 0.23 + 0.124·ln(N), keeps silent error near 1% for 4 to 20 cows on the test
+window. On fully separate cows it gives 1.1%, so it is slightly optimistic. Above 20 cows it is not validated.
 
 ### Data problems, with image evidence
 
+`fix_labels` in `src/load.py` corrects the first four rows in memory; the kit files are never changed, and the vendor audit keeps the ids
+as delivered. The farm should confirm them. If the two pairs are different cows after all, the run without merging gives a threshold of 0.58,
+silent error 1.0% and strangers accepted 7.6% (`sensitivity_without_merging` in `outputs/step3_protocol.json`).
+
 | Affected ids | Problem | Data or model |
 |---|---|---|
-| cow_083 | Two different cows under one id: 51 and 56 images, similarity 0.09 across the groups. The second one gets the id cow_083b in `src/load.py` | Data |
-| cow_081, cow_136 | Probable id switch on 2020-02-20: never seen on the same day, and 14 of 17 cow_081 images match cow_136 best | Data |
-| cow_068, cow_115 | Probable duplicate identity: same coat pattern, cross-similarity 0.77 vs 0.74-0.81 within each | Data |
-| img_01714 (labelled cow_095) | Probably mislabelled: similarity 0.011 to its own label, 0.964 to cow_001 | Data |
+| cow_083 | Two different cows under one id: 51 and 56 images, similarity 0.09 across the groups. The second one gets the id cow_083b | Data |
+| cow_081, cow_136 | Probable id switch on 2020-02-20: never seen on the same day, and 14 of 17 cow_081 images match cow_136 best. Merged into cow_136 | Data |
+| cow_068, cow_115 | Probable duplicate identity: same coat pattern, cross-similarity 0.77 vs 0.74-0.81 within each. Merged into cow_068, which was in training, so cow_115 is no longer tested | Data |
+| img_01714 (labelled cow_095) | Probably mislabelled: similarity 0.011 to its own label, 0.964 to cow_001. Moved to cow_001 | Data |
 | cow_139, cow_053, cow_060, cow_090 and others | A few cows cause most errors; averages hide them | Model |
 
 ![The two cows stored as cow_083](outputs/figures/pair_cow_083_cow_083b.png)
@@ -118,14 +138,18 @@ The two cows that were stored as cow_083: different coat patterns, present on th
 
 cow_081 (top) and cow_136 (bottom), sorted by date: the same body pattern under two ids on consecutive date ranges.
 
+![cow_068 vs cow_115](outputs/figures/pair_cow_068_cow_115.png)
+
+cow_068 (top) and cow_115 (bottom): the same large patch, small patch and dot. The two ids never share a day or a video.
+
 ![img_01714](outputs/figures/mislabel_img_01714.png)
 
 img_01714 next to other cow_095 images and cow_001 images. The two cows look alike to the eye; the evidence is the embedding similarity.
 
 ![Per-cow accuracy and lighting](outputs/figures/per_cow_lighting.png)
 
-Left: share of each cow's passages logged correctly without help at 0.58 (mean 85%, worst cow 52%). Right: darker images do
-worse (80% vs 92%), but the intervals overlap and brightness is mixed up with cow and day, so this is a hint, not a finding.
+Left: share of each cow's passages logged correctly without help at 0.59 (mean 82%, worst cow 48%). Right: darker images do
+worse (76% vs 91%), but the intervals overlap and brightness is mixed up with cow and day, so this is a hint, not a finding.
 
 ![Multi-cow video](outputs/figures/video_vid_0926.png)
 
@@ -146,7 +170,7 @@ The run needs `data/` (metadata, and the images for brightness and figures), `em
 
 ## Tests
     uv sync                      # installs pytest and pypdf (dev group)
-    uv run pytest -q             # 40 tests: metric definitions, evaluation pipeline, embedding alignment, leakage, threshold logic, report numbers, score_new
+    uv run pytest -q             # 43 tests: metric definitions, evaluation pipeline, embedding alignment, leakage, threshold logic, report numbers, score_new
 Tests that need the kit are skipped (not failed) when KIT is unset; tests that read outputs/ are skipped until `run_all.py` has run.
 `tests/test_report_numbers.py` compares the key numbers printed in the PDF with the JSON value each one comes from.
 
@@ -162,6 +186,7 @@ Tests that need the kit are skipped (not failed) when KIT is unset; tests that r
     uv run python src\run_protocol.py
     uv run python src\evaluation_pipeline.py
     uv run python src\robustness.py
+    uv run python src\extra_cows.py
     uv run python src\herd_growth.py
     uv run python src\per_cow_lighting.py
     uv run python src\tau_rule.py
@@ -172,7 +197,7 @@ Linux/Mac alternative: `KIT=/path/to/CVCY-DBG2 python3 run_all.py` (`bash run_al
 Needs only `data/metadata.csv` and `embeddings/` (no vendor files, no images). Time windows are taken from the new data's own dates.
 
     $env:KIT="D:\path\to\NEW_KIT"
-    uv run python src\score_new.py                              # automatic split: registered herd / strangers by animal, threshold 0.58
+    uv run python src\score_new.py                              # automatic split: registered herd / strangers by animal, threshold 0.59
     uv run python src\score_new.py --gallery g.csv --probes p.csv   # explicit registered herd and passages to score
     uv run python src\score_new.py --rule                       # threshold from the herd-size rule tau(N)
     uv run python src\score_new.py --tau 0.62                   # any threshold on the 0.01 grid
@@ -184,7 +209,7 @@ bootstrap when labels are present).
 ## Files
 | file | what it does |
 |---|---|
-| src/load.py | loads metadata, embeddings (checks row order) and the vendor split; splits cow_083 into its two cows (`fix_labels`); clear errors if KIT is wrong; `final_tau()` reads the chosen threshold from outputs |
+| src/load.py | loads metadata, embeddings (checks row order) and the vendor split; corrects the wrong ids (`fix_labels`); clear errors if KIT is wrong; `final_tau()` reads the chosen threshold from outputs |
 | src/check_env.py | environment and input check (no files written) |
 | src/audit_vendor.py | reproduces vendor numbers; measures leakage; counts never-trained animals |
 | src/open_set_preview.py | first look at unregistered animals vs herd size |
@@ -199,6 +224,7 @@ bootstrap when labels are present).
 | src/score_new.py | applies the threshold to new data (see "New data") |
 | src/tau_rule.py | threshold rule tau(herd size): fit on calibration window, validate on test window + cow-disjoint cross-check; target and stranger share are parameters |
 | src/robustness.py | repeats the protocol with 5 different time-window settings |
+| src/extra_cows.py | the 13 left-out cows: independent stranger test, more strangers, own dates per cow |
 | src/herd_growth.py | herd size 4..28 + labelled extrapolation + figure |
 | report/build_report.py | builds report/audit_report.pdf (4 pages + 1-page memo + appendix) from outputs/; percentages use one half-up rounding function |
 | report/diagrams.py | draws the pipeline and protocol diagrams (called by build_report.py) |
@@ -216,6 +242,9 @@ bootstrap when labels are present).
   cow now has its own id (`src/load.py`; the kit files are not changed), so 51 never-trained ids are 52 cows and 37 are usable (was 36).
   Silent error 1.1% -> 1.0%, sent to a person 18.5% -> 19.7%, strangers accepted 8.0% -> 7.6%, threshold 0.58 unchanged. The numbers in
   the first correction above are the ones from before this fix.
+* cow_081/cow_136, cow_068/cow_115 and img_01714 were only reported as suspicions. They are now corrected in `src/load.py`, so the 51
+  never-trained ids are 50 cows and 37 are usable (cow_136 joins, cow_115 leaves). Threshold 0.58 -> 0.59, silent error 1.0% -> 0.9%,
+  sent to a person 19.7% -> 20.5%, strangers accepted 7.6% -> 7.2%.
 * Added `src/score_new.py` for new data, with time windows derived from the data instead of fixed 2020 dates.
 
 ## Limits

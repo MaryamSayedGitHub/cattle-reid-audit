@@ -12,7 +12,7 @@ from load import KIT, OUT, load
 
 a, b = sys.argv[1], sys.argv[2]
 n = int(sys.argv[3]) if len(sys.argv) > 3 else 6
-meta, emb, _, _ = load()
+meta, emb, _, _ = load(merge=False)   # before merging: this step shows the evidence
 (OUT / "figures").mkdir(exist_ok=True)
 rng = np.random.default_rng(0)
 fig, axes = plt.subplots(2, n, figsize=(2.4 * n, 5.6))

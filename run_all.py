@@ -10,7 +10,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from load import check_inputs   # noqa: E402  (fails early with a clear message if KIT is wrong)
 
 # The whole project in order: (script, arguments, what it does).
-# load.py is used by every step: it reads the kit, checks it and gives the second cow inside cow_083 its own id.
+# load.py is used by every step: it reads the kit, checks it and corrects the wrong ids (cow_083, cow_081, cow_115, img_01714).
 STEPS = [
     ("audit_vendor", [], "vendor: reproduce 99.7%, measure leakage (ids as delivered)"),
     ("open_set_preview", [], "vendor: first look at cows the model never saw"),
@@ -24,6 +24,7 @@ STEPS = [
     ("run_protocol", [], "protocol: 500 random splits, choose the threshold, score it"),
     ("evaluation_pipeline", [], "protocol: confusion matrices, vendor test -> unseen cows -> ours"),
     ("robustness", [], "checks: other time windows"),
+    ("extra_cows", [], "checks: the 13 left-out cows as strangers, and with their own dates"),
     ("herd_growth", [], "checks: bigger herds"),
     ("per_cow_lighting", [], "checks: weak cows and dark images"),
     ("tau_rule", [], "checks: threshold rule by herd size"),

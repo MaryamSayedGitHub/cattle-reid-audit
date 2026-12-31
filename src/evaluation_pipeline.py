@@ -4,10 +4,12 @@ python evaluation_pipeline.py -> outputs/evaluation_pipeline.json, figures/eval_
                                  figures/eval_2_unseen_cows.png, figures/eval_3a_four_thresholds.png,
                                  figures/eval_3_before_after.png
 
+The vendor stages use the ids as delivered, stage 3 the corrected ids (load.py).
+
 STAGE 1  vendor gallery + vendor test images, 0.28. The same 94 cows as in training, new images. No unknown cow is tested.
 STAGE 2  vendor gallery + vendor test images + every image of the 51 ids the model never saw (all unknown), 0.28.
 STAGE 3  fair protocol (run_protocol.py): 21 never-trained cows registered, 8 other cows as unknown, later dates.
-         Before = vendor 0.28, after = the threshold chosen on the calibration part of each draw (median 0.58).
+         Before = vendor 0.28, after = the threshold chosen on the calibration part of each draw.
          3a shows four example thresholds on the CALIBRATION part, where the threshold is chosen. The test part is
          never used to choose, only for the final before / after.
          An image is scored in many draws, so this stage shows row percentages, not image counts.
@@ -31,10 +33,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import protocol as P
-from load import OUT
+from load import OUT, final_tau, load
 
 VENDOR_TAU = 0.28
-EXAMPLE_TAUS = (0.28, 0.40, 0.58, 0.70)   # shown in stage 3a; the protocol itself tries all 80 thresholds of P.GRID
 
 
 def confusion(best, known, correct, tau):
@@ -108,13 +109,13 @@ def silent_and_review(c, share=P.STRANGER_SHARE):
                 review=round((1 - share) * c["FN"] / k + share * c["TN"] / u, 6))
 
 
-def fair_stage(R):
-    """Pooled over the draws of run_protocol.py: calibration part at EXAMPLE_TAUS, test part before and after."""
+def fair_stage(R, taus):
+    """Pooled over the draws of run_protocol.py: calibration part at the example thresholds `taus`, test part before and after."""
     pool = P.make_pool(R.meta, R.splits)
-    calib, before, after = {tau: {} for tau in EXAMPLE_TAUS}, {}, {}
+    calib, before, after = {tau: {} for tau in taus}, {}, {}
     for i in range(R.N_DRAWS):
         d = R.one_draw(pool, i)
-        jobs = [(calib[tau], d["cal"], tau) for tau in EXAMPLE_TAUS]
+        jobs = [(calib[tau], d["cal"], tau) for tau in taus]
         jobs += [(before, d["tst"], VENDOR_TAU), (after, d["tst"], d["tau"])]
         for total, t, tau in jobs:
             for k, v in confusion(t["best"], t["known"], t["correct"], tau).items():
@@ -130,8 +131,11 @@ def pct(v):
 if __name__ == "__main__":
     import run_protocol as R
 
-    stage1, stage2 = vendor_stages(R.meta, R.emb, R.splits)
-    calib, before, after = fair_stage(R)
+    chosen = final_tau()
+    raw, emb, splits, _ = load(fix=False)
+    stage1, stage2 = vendor_stages(raw, emb, splits)
+    # four examples for stage 3a; the protocol itself tries all 80 thresholds of P.GRID
+    calib, before, after = fair_stage(R, (VENDOR_TAU, 0.40, chosen, 0.70))
     stages = [("stage1_vendor_test_0.28", stage1), ("stage2_plus_51_unseen_0.28", stage2),
               ("stage3_fair_before_0.28", before), ("stage3_fair_after_chosen", after)]
     res = {n: dict(row_rates=rates(c), accuracy=accuracy(c)) for n, c in stages}
@@ -172,7 +176,7 @@ if __name__ == "__main__":
 
     fig, axes = plt.subplots(1, 2, figsize=(9.8, 4.5))
     draw(axes[0], before, "Stage 3, before: 0.28", False)
-    draw(axes[1], after, "Stage 3, after: ours (median 0.58)", False)
+    draw(axes[1], after, f"Stage 3, after: ours (median {chosen:.2f})", False)
     for x, n in ((.27, "stage3_fair_before_0.28"), (.77, "stage3_fair_after_chosen")):
         a = res[n]["accuracy"]
         fig.text(x, .06, f"Accuracy: known {pct(a['known'])}, unknown {pct(a['unknown'])}, balanced {pct(a['balanced'])}", ha="center", size=9)

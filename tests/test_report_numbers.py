@@ -88,8 +88,8 @@ def test_chosen_threshold_and_calibration_noise(text, J):
     close(grab(r"median of those thresholds is ([\d.]+) \(draw range ([\d.]+)-([\d.]+)\)", text),
           [p3["final_tau"]["median_of_draws"], p3["main"]["tau_per_draw"]["lo"], p3["main"]["tau_per_draw"]["hi"]], 0.0051)
     close(grab(r"tau ranged ([\d.]+)-([\d.]+) across draws", text), [p3["main"]["tau_per_draw"]["lo"], p3["main"]["tau_per_draw"]["hi"]], 0.0051)
-    close(grab(r"A single fixed tau of ([\d.]+) applied to all splits gave ([\d.]+)% silent error, close to per-draw calibration \(([\d.]+)%\)", text),
-          [p3["final_tau"]["median_of_draws"], 100 * p3["fixed_tau_table_herd20_mean_over_draws"]["0.58"]["silent"],
+    close(grab(r"A single fixed tau of ([\d.]+) applied to all splits gave ([\d.]+)% silent error, below per-draw calibration \(([\d.]+)%\)", text),
+          [p3["final_tau"]["median_of_draws"], 100 * p3["fixed_tau_table_herd20_mean_over_draws"][str(p3["final_tau"]["median_of_draws"])]["silent"],
            100 * J["step6_robustness"]["main"]["silent"]["point"]], 0.051)
 
 
@@ -98,7 +98,8 @@ def test_threshold_table_rows(text, J):
     for t in ("0.55", "0.62", "0.7"):
         label = f"{float(t):.2f}"
         close(grab(rf"{re.escape(label)} ([\d.]+)% ([\d.]+)%", text), [100 * ft[t]["silent"], 100 * ft[t]["review"]], 0.051)
-    close(grab(r"0\.58 \(chosen\) ([\d.]+)% ([\d.]+)%", text), [100 * ft["0.58"]["silent"], 100 * ft["0.58"]["review"]], 0.051)
+    chosen = str(J["step3_protocol"]["final_tau"]["median_of_draws"])
+    close(grab(re.escape(chosen) + r" \(chosen\) ([\d.]+)% ([\d.]+)%", text), [100 * ft[chosen]["silent"], 100 * ft[chosen]["review"]], 0.051)
 
 
 def test_rule_formula_in_report(text, J):

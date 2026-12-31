@@ -12,7 +12,7 @@ from PIL import Image
 
 from load import KIT, OUT, load
 
-meta, emb, splits, _ = load()
+meta, emb, splits, _ = load(merge=False)   # before merging: this step shows the evidence
 m = meta.reset_index(drop=True)
 A = m.animal_id.to_numpy(dtype=str)
 ids = sorted(set(A)); pos = {a: k for k, a in enumerate(ids)}
