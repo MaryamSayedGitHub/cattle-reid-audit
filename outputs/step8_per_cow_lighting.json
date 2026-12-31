@@ -2,8 +2,8 @@
  "settings": {
   "tau": 0.58,
   "draws": 200,
-  "herd_size": 20,
-  "pool": 36
+  "herd_size": 21,
+  "pool": 37
  },
  "capture_hours": {
   "12": 1861,
@@ -23,101 +23,101 @@
   121.8
  ],
  "gap_tercile_edges": [
-  4.7,
+  4.8,
   10.6
  ],
  "per_cow": {
-  "n_cows": 36,
-  "auto_ok_mean": 0.841,
-  "auto_ok_median": 0.903,
-  "auto_ok_min": 0.512,
+  "n_cows": 37,
+  "auto_ok_mean": 0.846,
+  "auto_ok_median": 0.909,
+  "auto_ok_min": 0.516,
   "share_below_50pct": 0.0,
-  "share_below_70pct": 0.25,
+  "share_below_70pct": 0.243,
   "worst5": [
    {
-    "animal": "cow_053",
-    "as_registered_auto_ok": 0.512,
-    "as_registered_wrong": 0.026,
-    "as_stranger_accepted": 0.021
-   },
-   {
     "animal": "cow_139",
-    "as_registered_auto_ok": 0.524,
-    "as_registered_wrong": 0.017,
-    "as_stranger_accepted": 0.046
+    "as_registered_auto_ok": 0.516,
+    "as_registered_wrong": 0.024,
+    "as_stranger_accepted": 0.047
    },
    {
-    "animal": "cow_076",
-    "as_registered_auto_ok": 0.566,
-    "as_registered_wrong": 0.0,
-    "as_stranger_accepted": 0.0
+    "animal": "cow_053",
+    "as_registered_auto_ok": 0.521,
+    "as_registered_wrong": 0.026,
+    "as_stranger_accepted": 0.025
    },
    {
     "animal": "cow_044",
-    "as_registered_auto_ok": 0.566,
+    "as_registered_auto_ok": 0.565,
     "as_registered_wrong": 0.0,
     "as_stranger_accepted": 0.0
    },
    {
-    "animal": "cow_055",
-    "as_registered_auto_ok": 0.594,
-    "as_registered_wrong": 0.001,
-    "as_stranger_accepted": 0.072
+    "animal": "cow_076",
+    "as_registered_auto_ok": 0.571,
+    "as_registered_wrong": 0.0,
+    "as_stranger_accepted": 0.0
+   },
+   {
+    "animal": "cow_058",
+    "as_registered_auto_ok": 0.58,
+    "as_registered_wrong": 0.028,
+    "as_stranger_accepted": 0.077
    }
   ],
   "highest_stranger_accept": [
    {
     "animal": "cow_060",
-    "as_stranger_accepted": 0.417
+    "as_stranger_accepted": 0.443
    },
    {
     "animal": "cow_090",
-    "as_stranger_accepted": 0.239
+    "as_stranger_accepted": 0.329
    },
    {
-    "animal": "cow_083",
-    "as_stranger_accepted": 0.151
+    "animal": "cow_083b",
+    "as_stranger_accepted": 0.26
    },
    {
     "animal": "cow_118",
-    "as_stranger_accepted": 0.131
+    "as_stranger_accepted": 0.112
    },
    {
-    "animal": "cow_013",
-    "as_stranger_accepted": 0.08
+    "animal": "cow_065",
+    "as_stranger_accepted": 0.084
    }
   ]
  },
  "by_brightness": {
   "low": {
    "auto_ok": {
-    "point": 0.7829,
-    "lo": 0.7022,
-    "hi": 0.8636
+    "point": 0.7992,
+    "lo": 0.718,
+    "hi": 0.882
    },
    "wrong_cow": {
-    "point": 0.0137,
+    "point": 0.0147,
     "lo": 0.0066,
-    "hi": 0.0218
+    "hi": 0.0232
    },
    "to_person": {
-    "point": 0.2034,
-    "lo": 0.1273,
-    "hi": 0.2825
+    "point": 0.1861,
+    "lo": 0.1116,
+    "hi": 0.2629
    },
    "stranger_accepted": {
-    "point": 0.0838,
-    "lo": 0.0308,
-    "hi": 0.1502
+    "point": 0.1001,
+    "lo": 0.0359,
+    "hi": 0.1729
    },
-   "n_known_probes": 40350,
-   "n_stranger_probes": 16158
+   "n_known_probes": 43995,
+   "n_stranger_probes": 17574
   },
   "mid": {
    "auto_ok": {
-    "point": 0.8779,
-    "lo": 0.8098,
-    "hi": 0.9305
+    "point": 0.8734,
+    "lo": 0.8063,
+    "hi": 0.9283
    },
    "wrong_cow": {
     "point": 0.0,
@@ -125,115 +125,115 @@
     "hi": 0.0
    },
    "to_person": {
-    "point": 0.1221,
-    "lo": 0.0695,
-    "hi": 0.1902
+    "point": 0.1266,
+    "lo": 0.0717,
+    "hi": 0.1937
    },
    "stranger_accepted": {
-    "point": 0.0067,
-    "lo": 0.0007,
-    "hi": 0.0146
+    "point": 0.0079,
+    "lo": 0.0009,
+    "hi": 0.0192
    },
-   "n_known_probes": 26323,
-   "n_stranger_probes": 10208
+   "n_known_probes": 27077,
+   "n_stranger_probes": 9711
   },
   "high": {
    "auto_ok": {
-    "point": 0.9244,
-    "lo": 0.8354,
-    "hi": 0.9795
+    "point": 0.9203,
+    "lo": 0.8309,
+    "hi": 0.9803
    },
    "wrong_cow": {
-    "point": 0.0017,
+    "point": 0.0025,
     "lo": 0.0,
-    "hi": 0.0058
+    "hi": 0.0084
    },
    "to_person": {
-    "point": 0.074,
-    "lo": 0.0205,
-    "hi": 0.158
+    "point": 0.0772,
+    "lo": 0.0197,
+    "hi": 0.1603
    },
    "stranger_accepted": {
-    "point": 0.0178,
-    "lo": 0.004,
-    "hi": 0.0329
+    "point": 0.0186,
+    "lo": 0.0052,
+    "hi": 0.0331
    },
-   "n_known_probes": 29882,
-   "n_stranger_probes": 12372
+   "n_known_probes": 30603,
+   "n_stranger_probes": 11529
   }
  },
  "by_brightness_gap_to_enrolment": {
   "low": {
    "auto_ok": {
-    "point": 0.8511,
-    "lo": 0.7932,
-    "hi": 0.9005
+    "point": 0.8555,
+    "lo": 0.7965,
+    "hi": 0.9064
    },
    "wrong_cow": {
-    "point": 0.0068,
-    "lo": 0.0015,
-    "hi": 0.0131
+    "point": 0.0075,
+    "lo": 0.0013,
+    "hi": 0.0163
    },
    "to_person": {
-    "point": 0.1421,
-    "lo": 0.0971,
-    "hi": 0.1959
+    "point": 0.137,
+    "lo": 0.0914,
+    "hi": 0.1906
    },
    "stranger_accepted": {
-    "point": 0.0467,
-    "lo": 0.0152,
-    "hi": 0.0907
+    "point": 0.0554,
+    "lo": 0.0179,
+    "hi": 0.1002
    },
-   "n_known_probes": 32433,
-   "n_stranger_probes": 13035
+   "n_known_probes": 34544,
+   "n_stranger_probes": 13095
   },
   "mid": {
    "auto_ok": {
-    "point": 0.8801,
-    "lo": 0.8301,
-    "hi": 0.925
+    "point": 0.8815,
+    "lo": 0.8241,
+    "hi": 0.9249
    },
    "wrong_cow": {
-    "point": 0.0078,
-    "lo": 0.0021,
-    "hi": 0.0159
+    "point": 0.0091,
+    "lo": 0.0029,
+    "hi": 0.017
    },
    "to_person": {
-    "point": 0.1121,
-    "lo": 0.0697,
-    "hi": 0.1596
+    "point": 0.1094,
+    "lo": 0.0689,
+    "hi": 0.1618
    },
    "stranger_accepted": {
-    "point": 0.0476,
-    "lo": 0.0247,
-    "hi": 0.0777
+    "point": 0.0638,
+    "lo": 0.0302,
+    "hi": 0.1035
    },
-   "n_known_probes": 32251,
-   "n_stranger_probes": 12997
+   "n_known_probes": 34083,
+   "n_stranger_probes": 13048
   },
   "high": {
    "auto_ok": {
-    "point": 0.8262,
-    "lo": 0.7552,
-    "hi": 0.891
+    "point": 0.8284,
+    "lo": 0.7556,
+    "hi": 0.892
    },
    "wrong_cow": {
-    "point": 0.0041,
+    "point": 0.0047,
     "lo": 0.0,
-    "hi": 0.0097
+    "hi": 0.0108
    },
    "to_person": {
-    "point": 0.1697,
-    "lo": 0.1068,
-    "hi": 0.2397
+    "point": 0.1669,
+    "lo": 0.1054,
+    "hi": 0.2389
    },
    "stranger_accepted": {
-    "point": 0.0326,
-    "lo": 0.0077,
-    "hi": 0.0677
+    "point": 0.0391,
+    "lo": 0.011,
+    "hi": 0.0762
    },
-   "n_known_probes": 31871,
-   "n_stranger_probes": 12706
+   "n_known_probes": 33048,
+   "n_stranger_probes": 12671
   }
  }
 }

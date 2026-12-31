@@ -9,9 +9,9 @@ How (no tuning on the data it is scored on):
   FIT      per herd size N, pick the smallest tau with silent error <= target on the CALIBRATION window
            (early probes of the herd + 8 calibration strangers), averaged over draws. Fit tau = a + b*ln(N).
   VALIDATE the rule on the TEST window (later probes of the herd + 8 DIFFERENT test strangers), and compare
-           with the single fixed tau of run_protocol.py (0.58). NOTE: calibration and validation draws use the same 36 cows
+           with the single fixed tau of run_protocol.py (0.58). NOTE: calibration and validation draws use the same 37 cows
            (different permutations), so this validation is not cow-disjoint; the cow-disjoint check below is the honest one.
-  CROSS-CHECK on cows: split the 36 cows into two disjoint halves; fit on one half, evaluate on the other.
+  CROSS-CHECK on cows: split the 37 cows into two disjoint halves (18 and 19); fit on one half, evaluate on the other.
 Silent-error target and stranger share are parameters (TARGET, S), so a changed requirement = changed argument.
 """
 import json
@@ -25,7 +25,7 @@ import protocol as P
 from load import OUT, final_tau, load
 
 TARGET, S = P.SILENT_TARGET, P.STRANGER_SHARE
-SIZES = [4, 8, 12, 16, 20]            # N + 8 cal strangers + 8 test strangers <= 36 cows
+SIZES = [4, 8, 12, 16, 20]            # N + 8 cal strangers + 8 test strangers <= 37 cows
 N_DRAWS = 300
 FIXED = final_tau()                   # the single threshold from run_protocol.py (0.58), compared with the rule
 

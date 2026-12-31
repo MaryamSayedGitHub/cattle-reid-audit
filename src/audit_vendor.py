@@ -6,7 +6,7 @@ from sklearn.metrics import roc_curve
 
 from load import KIT, OUT, load
 
-meta, emb, splits, train_animals = load()
+meta, emb, splits, train_animals = load(fix=False)   # the kit exactly as delivered
 row = {i: k for k, i in enumerate(meta.image_id)}
 res = {}
 

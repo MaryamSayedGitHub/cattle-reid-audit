@@ -26,8 +26,39 @@ def check_inputs():
         raise SystemExit(f"KIT={KIT} is missing: {', '.join(missing)}. Is KIT the inner folder that holds data/, embeddings/, vendor/?")
 
 
-def load():
-    """Return (meta, emb, splits, train_animals); meta rows align with emb rows."""
+# cow_083 holds two different cows (data_issues.csv): two coat patterns, 51 and 56 images, both present on the same dates.
+# One group keeps the id, the other gets a new one. The kit files are never changed, only the table in memory.
+SPLIT_ID, NEW_ID = "cow_083", "cow_083b"
+
+
+def two_groups(x):
+    """0/1 group of every row of x (unit vectors): start from the first image and the image least like it,
+    then repeat: every image joins the closer group average, and the averages are recomputed."""
+    centre = np.stack([x[0], x[(x @ x[0]).argmin()]])
+    group = None
+    for _ in range(50):
+        new = (x @ centre.T).argmax(1)
+        if group is not None and (new == group).all():
+            break
+        group = new
+        centre = np.stack([x[group == g].mean(0) for g in (0, 1)])
+        centre /= np.linalg.norm(centre, axis=1, keepdims=True)
+    return group
+
+
+def fix_labels(meta, emb):
+    """Copy of meta in which the second cow inside SPLIT_ID has its own id (NEW_ID)."""
+    rows = np.flatnonzero(meta.animal_id == SPLIT_ID)
+    if len(rows) == 0:
+        return meta
+    meta = meta.copy()
+    meta.loc[meta.index[rows[two_groups(emb[rows]) == 1]], "animal_id"] = NEW_ID
+    return meta
+
+
+def load(fix=True):
+    """Return (meta, emb, splits, train_animals); meta rows align with emb rows.
+    fix=True: ids corrected by fix_labels. fix=False: ids exactly as delivered (used to audit the vendor's own numbers)."""
     check_inputs()
     meta = pd.read_csv(KIT / "data" / "metadata.csv")
     index = pd.read_csv(KIT / "embeddings" / "index.csv")
@@ -38,6 +69,8 @@ def load():
         raise ValueError(f"{emb.shape[0]} embeddings but {len(meta)} metadata rows")
     splits = pd.read_csv(KIT / "vendor" / "splits.csv")
     train_animals = (KIT / "vendor" / "train_animals.txt").read_text().split()
+    if fix:
+        meta = fix_labels(meta, emb)
     return meta, emb, splits, train_animals
 
 

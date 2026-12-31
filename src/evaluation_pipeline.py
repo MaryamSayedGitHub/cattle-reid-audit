@@ -5,8 +5,8 @@ python evaluation_pipeline.py -> outputs/evaluation_pipeline.json, figures/eval_
                                  figures/eval_3_before_after.png
 
 STAGE 1  vendor gallery + vendor test images, 0.28. The same 94 cows as in training, new images. No unknown cow is tested.
-STAGE 2  vendor gallery + vendor test images + every image of the 51 cows the model never saw (all unknown), 0.28.
-STAGE 3  fair protocol (run_protocol.py): 20 never-trained cows registered, 8 other cows as unknown, later dates.
+STAGE 2  vendor gallery + vendor test images + every image of the 51 ids the model never saw (all unknown), 0.28.
+STAGE 3  fair protocol (run_protocol.py): 21 never-trained cows registered, 8 other cows as unknown, later dates.
          Before = vendor 0.28, after = the threshold chosen on the calibration part of each draw (median 0.58).
          3a shows four example thresholds on the CALIBRATION part, where the threshold is chosen. The test part is
          never used to choose, only for the final before / after.
@@ -154,7 +154,7 @@ if __name__ == "__main__":
 
     (OUT / "figures").mkdir(exist_ok=True)
     for c, title, name in ((stage1, "Stage 1: vendor test, 0.28 (images)", "eval_1_vendor_test.png"),
-                           (stage2, "Stage 2: 51 unseen cows added, 0.28 (images)", "eval_2_unseen_cows.png")):
+                           (stage2, "Stage 2: 51 unseen ids added, 0.28 (images)", "eval_2_unseen_cows.png")):
         fig, ax = plt.subplots(figsize=(5.6, 4.6))
         draw(ax, c, title, True)
         a = res["stage1_vendor_test_0.28" if c is stage1 else "stage2_plus_51_unseen_0.28"]["accuracy"]
@@ -176,6 +176,6 @@ if __name__ == "__main__":
     for x, n in ((.27, "stage3_fair_before_0.28"), (.77, "stage3_fair_after_chosen")):
         a = res[n]["accuracy"]
         fig.text(x, .06, f"Accuracy: known {pct(a['known'])}, unknown {pct(a['unknown'])}, balanced {pct(a['balanced'])}", ha="center", size=9)
-    fig.text(.5, .015, f"Fair protocol, 20 registered cows, {R.N_DRAWS} draws pooled. Cells are percentages of each row.", ha="center", size=9, color="#52514e")
+    fig.text(.5, .015, f"Fair protocol, 21 registered cows, {R.N_DRAWS} draws pooled. Cells are percentages of each row.", ha="center", size=9, color="#52514e")
     fig.tight_layout(rect=(0, .09, 1, 1))
     fig.savefig(OUT / "figures" / "eval_3_before_after.png", dpi=150)

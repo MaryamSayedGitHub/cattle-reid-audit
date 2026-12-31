@@ -17,9 +17,23 @@ def test_vendor_split_is_image_level_not_animal_level(kit_data):
     assert test <= train and len(test) == 94
 
 
-def test_51_animals_never_trained_on(kit_data):
-    meta, emb, splits, train_animals = kit_data
-    assert meta.animal_id.nunique() - splits.animal_id.nunique() == 51
+def test_never_trained_animals_before_and_after_the_label_fix(kit_data):
+    from load import load
+    raw, _, splits, _ = load(fix=False)
+    assert raw.animal_id.nunique() - splits.animal_id.nunique() == 51            # ids as delivered
+    assert kit_data[0].animal_id.nunique() - splits.animal_id.nunique() == 52    # cow_083 holds two cows
+
+
+def test_label_fix_touches_only_cow_083_and_separates_two_cows(kit_data):
+    from load import NEW_ID, SPLIT_ID, load
+    meta, emb, splits, _ = kit_data
+    raw = load(fix=False)[0]
+    changed = (meta.animal_id != raw.animal_id).to_numpy()
+    assert set(raw.animal_id[changed]) == {SPLIT_ID} and set(meta.animal_id[changed]) == {NEW_ID}
+    a, b = emb[(meta.animal_id == SPLIT_ID).to_numpy()], emb[(meta.animal_id == NEW_ID).to_numpy()]
+    assert (len(a), len(b)) == (51, 56)
+    assert (a @ b.T).mean() < 0.15 and (a @ a.T).mean() > 0.5 and (b @ b.T).mean() > 0.5
+    assert SPLIT_ID not in set(splits.animal_id)                                 # the vendor's own test is not affected
 
 
 def test_a_video_never_spans_two_dates(kit_data):

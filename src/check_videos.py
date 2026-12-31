@@ -10,7 +10,7 @@ from PIL import Image
 
 from load import KIT, OUT, load
 
-meta, emb, splits, _ = load()
+meta, emb, splits, _ = load(fix=False)   # ids as delivered: this step describes the vendor kit
 m = meta.reset_index(drop=True)
 A = m.animal_id.to_numpy(dtype=str)
 byvid = m.groupby("video_id").indices

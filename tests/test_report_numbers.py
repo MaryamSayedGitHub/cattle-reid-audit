@@ -36,8 +36,10 @@ def close(found, expected, tol):
         assert abs(f - e) <= tol, f"report says {f}, outputs say {e}"
 
 
-def test_report_has_five_pages():
-    assert len(PdfReader(PDF).pages) == 5
+def test_report_and_memo_fit_five_pages_and_the_appendix_follows():
+    pages = [p.extract_text() for p in PdfReader(PDF).pages]
+    assert "Memo for the farm manager" in pages[4].splitlines()[0]
+    assert "Appendix" in pages[5].splitlines()[0]
 
 
 def test_headline_silent_and_review(text, J):
@@ -86,7 +88,7 @@ def test_chosen_threshold_and_calibration_noise(text, J):
     close(grab(r"median of those thresholds is ([\d.]+) \(draw range ([\d.]+)-([\d.]+)\)", text),
           [p3["final_tau"]["median_of_draws"], p3["main"]["tau_per_draw"]["lo"], p3["main"]["tau_per_draw"]["hi"]], 0.0051)
     close(grab(r"tau ranged ([\d.]+)-([\d.]+) across draws", text), [p3["main"]["tau_per_draw"]["lo"], p3["main"]["tau_per_draw"]["hi"]], 0.0051)
-    close(grab(r"A single fixed tau of ([\d.]+) applied to all splits gave ([\d.]+)% silent error, better than per-draw calibration \(([\d.]+)%\)", text),
+    close(grab(r"A single fixed tau of ([\d.]+) applied to all splits gave ([\d.]+)% silent error, close to per-draw calibration \(([\d.]+)%\)", text),
           [p3["final_tau"]["median_of_draws"], 100 * p3["fixed_tau_table_herd20_mean_over_draws"]["0.58"]["silent"],
            100 * J["step6_robustness"]["main"]["silent"]["point"]], 0.051)
 

@@ -1,6 +1,6 @@
 """Step 4b: what happens when the registered herd grows (fixed threshold)?
 
-Measured: herd size N = 4..28 (the pool has 36 never-trained cows, 8 are held out as strangers).
+Measured: herd size N = 4..28 (the pool has 37 never-trained cows, 8 are held out as strangers).
 Model:    for larger N we only EXTRAPOLATE with 1-(1-q)^N. It assumes every extra registered cow is an
           independent chance to look like the probe. Real herds (relatives, similar coat patterns) may differ.
 """

@@ -3,7 +3,7 @@ import json
 import numpy as np
 from load import OUT, load
 
-meta, emb, splits, _ = load()
+meta, emb, splits, _ = load(fix=False)   # ids as delivered: this step describes the vendor kit
 row = {i: k for k, i in enumerate(meta.image_id)}
 gal = splits[splits.split == "train"]
 test = splits[splits.split == "test"]

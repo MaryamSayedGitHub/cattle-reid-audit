@@ -23,7 +23,7 @@ def test_pool_contains_only_never_trained_animals_and_excludes_suspects(kit_data
     _, _, splits, _ = kit_data
     assert set(pool["animals"]).isdisjoint(set(splits.animal_id))
     assert set(pool["animals"]).isdisjoint(set(P.EXCLUDE_DEFAULT))
-    assert len(pool["animals"]) == 36
+    assert len(pool["animals"]) == 37
 
 
 def test_gallery_is_earlier_than_probes_by_the_gap(kit_data, pool, outputs):
