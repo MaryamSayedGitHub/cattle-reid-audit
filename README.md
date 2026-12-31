@@ -235,7 +235,7 @@ The run needs `data/` (metadata, and the images for brightness and figures), `em
 
 ## Tests
     uv sync                      # installs pytest and pypdf (dev group)
-    uv run pytest -q             # 47 tests: metric definitions, evaluation pipeline, embedding alignment, leakage, threshold logic, report numbers, score_new
+    uv run pytest -q             # 49 tests: metric definitions, evaluation pipeline, embedding alignment, leakage, threshold logic, report numbers, score_new
 Tests that need the kit are skipped (not failed) when KIT is unset; tests that read outputs/ are skipped until `run_all.py` has run.
 `tests/test_report_numbers.py` compares the key numbers printed in the PDF with the JSON value each one comes from.
 
@@ -258,6 +258,61 @@ Tests that need the kit are skipped (not failed) when KIT is unset; tests that r
     uv run python src\tau_rule.py
     uv run python report\build_report.py     # reportlab is already a dependency (pyproject.toml)
 Linux/Mac alternative: `KIT=/path/to/CVCY-DBG2 python3 run_all.py` (`bash run_all.sh` calls the same `run_all.py`).
+
+## Train our own embedder
+Folder `embedder/`. The vendor's code is not used. A pretrained network is fine-tuned on the cow images with a supervised contrastive loss.
+
+| Group | Cows | Images | Used for |
+|---|---|---|---|
+| train | 74 | 3,351 | learning |
+| validation | 20 | 1,044 | choosing which epoch to keep |
+| test | 50 | 2,356 | the final comparison with the vendor only (the same never-trained cows and protocol as the audit) |
+
+| File | What it does |
+|---|---|
+| `config.yaml` | all training settings; change them here (`config.py` reads it) |
+| `dataset.py` | split by cow, loads the images |
+| `model.py` | network, loss, random image changes, embedding |
+| `train.py` | trains the model, optional live charts on Weights & Biases |
+| `validate.py` | score on the 20 validation cows |
+| `test_embedder.py` | final test on the 50 test cows, next to the vendor's numbers |
+
+Training needs a GPU and its own environment (PowerShell):
+
+    uv venv embedder\.venv --python 3.12
+    uv pip install --python embedder\.venv -r embedder\requirements.txt --extra-index-url https://download.pytorch.org/whl/cu128 --index-strategy unsafe-best-match
+    embedder\.venv\Scripts\python.exe embedder\dataset.py                     # prints the split
+    embedder\.venv\Scripts\wandb.exe login                                    # optional, once
+    embedder\.venv\Scripts\python.exe embedder\train.py --wandb
+    embedder\.venv\Scripts\python.exe embedder\test_embedder.py                 # final test on the 50 cows
+
+    uv run python src\pair_grid.py cow_013 cow_102 6                          # the two cows our model confuses most
+    uv run python report\build_report.py                                      # appendix A19 and A20
+
+### Result on the 50 test cows
+
+| Measure (95% CI) | Vendor's model | Our model (DINOv2) |
+|---|---|---|
+| Threshold (median of 500 splits) | 0.60 | 0.88 |
+| Final score (balanced accuracy) | 87.0% | 89.1% |
+| Sent to a person | 22.8% (16.6-29.1%) | 16.2% (9.4-23.0%) |
+| Logged correctly without help | 75.9% (69.4-82.2%) | 81.7% (72.1-90.0%) |
+| Stranger accepted | 5.9% (3.3-9.7%) | 7.7% (4.1-12.2%) |
+| Known cow, wrong name | 1.1% (0.2-2.4%) | 1.8% (0.0-5.3%) |
+| Silent error | 1.3% (0.4-2.7%) | 2.1% (0.3-5.4%) |
+
+![Vendor's model and our model](outputs/figures/embedder_vs_vendor.png)
+
+Mixed result: fewer passages go to a person, but the silent error is above the 1% target and above the vendor's. The intervals overlap and
+this is one training run, so we do not claim that our model is better. Each model has its own scale of similarity, so the thresholds cannot be compared.
+
+![cow_013 and cow_102](outputs/figures/pair_cow_013_cow_102.png)
+
+78% of our wrong names are cow_013 (top) logged as cow_102 (bottom). They are two different cows: cow_013 has a second white patch, and both are present on 12 of the same days.
+
+![Training](outputs/figures/embedder_training.png)
+
+The kept epoch is 9. The loss cannot go below ln(3) = 1.10. Source: `outputs/embedder/`.
 
 ## New data (hidden check, or data given in the follow-up session)
 Needs only `data/metadata.csv` and `embeddings/` (no vendor files, no images). Time windows are taken from the new data's own dates.

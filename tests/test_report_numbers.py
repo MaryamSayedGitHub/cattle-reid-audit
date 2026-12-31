@@ -141,3 +141,18 @@ def test_final_score_table(text, J):
     close(grab(r"Over all thresholds the highest is ([\d.]+) \(([\d.]+)%\), only slightly higher, but its silent error is ([\d.]+)%", text),
           [b["threshold"], 100 * b["balanced"], 100 * b["silent"]], 0.051)
     assert b["silent"] > J["step3_protocol"]["settings"]["silent_target"]
+
+
+def test_own_embedder_table(text):
+    file = ROOT / "outputs" / "embedder" / "test.json"
+    if not file.is_file():
+        pytest.skip("the embedder was not tested yet: run embedder/test_embedder.py")
+    r = json.loads(file.read_text())
+    close(grab(r"Final score ([\d.]+)% ([\d.]+)% (?:better|worse)", text), [100 * r[m]["final_score"] for m in ("vendor", "ours")], 0.051)
+    close(grab(r"our threshold is ([\d.]+) and the vendor's (\d\.\d+)", text), [r[m]["threshold"]["median"] for m in ("ours", "vendor")], 1e-9)
+    for label, key in (("Sent to a person", "review"), ("Stranger accepted", "false_accept"), ("Known cow, wrong name", "wrong_known"), ("Silent error", "silent")):
+        n = grab(re.escape(label) + r" ([\d.]+)% \(([\d.]+)-([\d.]+)%\) ([\d.]+)% \(([\d.]+)-([\d.]+)%\) (?:better|worse|same)", text)
+        close(n, [100 * r[m][key][k] for m in ("vendor", "ours") for k in ("point", "lo", "hi")], 0.051)
+    # the vendor column must be the audit's own result, otherwise the comparison is not on the same test
+    main = json.loads((ROOT / "outputs" / "step3_protocol.json").read_text())["main"]["animal_bootstrap"]
+    assert r["vendor"]["silent"] == main["silent"] and r["vendor"]["review"] == main["review"]

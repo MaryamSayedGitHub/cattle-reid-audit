@@ -1,0 +1,20 @@
+# Settings of our embedder. Change values here, not in the code.
+seed: 0
+
+model:
+  backbone: vit_small_patch14_reg4_dinov2.lvd142m   # DINOv2 (timm name), pretrained without labels
+  embedding_dim: 256
+
+data:
+  cows_per_batch: 16
+  images_per_cow: 4           # taken from different days where possible
+  mirror: 0.3                 # share of cows shown mirrored; a mirrored coat counts as a NEW cow
+
+train:
+  epochs: 12
+  steps_per_epoch: 80
+  lr: 0.00005                 # learning rate of the pretrained backbone
+  head_lr_factor: 10          # the new last layer learns 10 times faster
+  weight_decay: 0.05
+  warmup_steps: 80
+  temperature: 0.1            # of the contrastive loss

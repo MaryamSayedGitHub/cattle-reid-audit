@@ -1,0 +1,13 @@
+# Training needs a GPU build of PyTorch, so it has its own environment (the audit itself runs without it):
+#   uv venv embedder/.venv --python 3.12
+#   uv pip install --python embedder/.venv -r embedder/requirements.txt --extra-index-url https://download.pytorch.org/whl/cu128 --index-strategy unsafe-best-match
+torch==2.11.0+cu128
+torchvision==0.26.0+cu128
+timm
+pyyaml
+numpy
+pandas
+pillow
+scikit-learn
+matplotlib
+wandb
