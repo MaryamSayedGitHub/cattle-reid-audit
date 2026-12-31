@@ -125,6 +125,23 @@ Silent error is higher because the herd is bigger and cow_009 is now in it: cow_
 
 They are two different cows. On 2 March the image of cow_060 is cut and turned, so its left patch touches the edge as it does on cow_009.
 
+### Silent error: what it is and how it is calculated
+
+A passage logged under a wrong name. The system accepted it, so no person checks it and nobody notices. There are two types:
+
+1. a known cow is accepted under the name of another known cow (for example cow_060 logged as cow_009);
+2. a stranger is accepted under the name of a known cow.
+
+A cow sent to a person is not a silent error, because somebody sees it.
+
+    silent error = share of known cows at the gate x share of known-cow images logged under a wrong name
+                 + share of strangers at the gate  x share of stranger images accepted
+
+                 = 0.95 x 1.1% + 0.05 x 5.9% = 1.3%
+
+The two error shares are measured on the test images. The 5% of strangers is an assumption. The weights are this share and not the number
+of images, so having more known than stranger images does not change the result. Code: `curves()` in `src/protocol.py`.
+
 ### Choosing the threshold
 
 ![Trade-off vs threshold](outputs/figures/threshold_tradeoff.png)
@@ -199,7 +216,7 @@ The run needs `data/` (metadata, and the images for brightness and figures), `em
 
 ## Tests
     uv sync                      # installs pytest and pypdf (dev group)
-    uv run pytest -q             # 45 tests: metric definitions, evaluation pipeline, embedding alignment, leakage, threshold logic, report numbers, score_new
+    uv run pytest -q             # 46 tests: metric definitions, evaluation pipeline, embedding alignment, leakage, threshold logic, report numbers, score_new
 Tests that need the kit are skipped (not failed) when KIT is unset; tests that read outputs/ are skipped until `run_all.py` has run.
 `tests/test_report_numbers.py` compares the key numbers printed in the PDF with the JSON value each one comes from.
 

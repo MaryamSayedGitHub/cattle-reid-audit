@@ -276,6 +276,7 @@ diagrams.protocol(F / "protocol.png", un["actually_trained"] + un["truly_unseen"
 AB = ParagraphStyle("AB", parent=B, fontSize=9.4, leading=12.6, spaceAfter=3)
 bf, af = ev["stage3_fair_before_0.28"], ev["stage3_fair_after_chosen"]; ex3 = ev["stage3a_calibration_examples"]
 roc = json.load(open(O / "roc_curve.json"))
+sh = p3["settings"]["stranger_share"]
 ic = p3["image_counts"]; fs = ic["first_split"]; total = sum(v["images"] for v in ic["all_cows"].values())
 nc = lambda v: f"{v['images']} images, {v['cows']} cows"
 PERIODS = [("registration", "Up to 16 Feb"), ("gap", "Gap, 17 to 20 Feb"), ("choosing", "21 to 29 Feb"), ("test", "From 1 March")]
@@ -320,6 +321,29 @@ pages = [
   figure("A6. Registered cows and strangers overlap", "score_separation.png", 15.0,
          "for every image, the similarity to its best match in the herd. Orange: registered cows. Blue: strangers. Red line: 0.28. Black line: 0.60.",
          "most strangers lie to the right of 0.28, so they pass. At 0.60 most of them are stopped, but the two groups overlap, so no threshold is perfect.")],
+ [[Paragraph("A6b. Silent error: what it is and how we calculate it", H2),
+   Paragraph("<b>What it is.</b> A silent error is a passage that is logged under a wrong name. The system accepted it, so no person checks it and nobody notices. "
+             "A cow that is sent to a person is not a silent error, because somebody sees it and can correct it.", AB), Spacer(1, 4),
+   tbl([["Who walks in", "Similarity", "What the system does", "Confusion matrix", "Silent error?"],
+        ["Known cow", f"{tau_f:.2f} or more", "Logs the right name", "TP", "No"],
+        ["Known cow", f"{tau_f:.2f} or more", "Logs the name of ANOTHER known cow", "TP (accepted, wrong name)", "<b>YES, type 1</b>"],
+        ["Known cow", f"below {tau_f:.2f}", "Says unknown, a person checks", "FN", "No"],
+        ["Stranger", f"{tau_f:.2f} or more", "Logs the name of a known cow", "FP", "<b>YES, type 2</b>"],
+        ["Stranger", f"below {tau_f:.2f}", "Says unknown, a person checks", "TN", "No"]], [2.5*cm, 2.8*cm, 5.6*cm, 4.0*cm, 2.8*cm], fs=8), Spacer(1, 8),
+   Paragraph("<b>The equation</b>", AB),
+   Table([[Paragraph("Silent error = (share of known cows at the gate x share of known-cow images logged under a wrong name)<br/>"
+                     "+ (share of strangers at the gate x share of stranger images accepted)", AB)]], colWidths=[17.5*cm],
+         style=[("BOX", (0,0), (-1,-1), .8, colors.HexColor("#8a8984")), ("BACKGROUND", (0,0), (-1,-1), colors.HexColor("#f0efec")), ("BOTTOMPADDING", (0,0), (-1,-1), 7), ("TOPPADDING", (0,0), (-1,-1), 7)]),
+   Spacer(1, 6),
+   Paragraph(f"<b>With our numbers (test part):</b> {1-sh:.2f} x {pct(bs['wrong_known'])} + {sh:.2f} x {pct(bs['false_accept'])} = <b>{pct(bs['silent'])}</b>", AB),
+   Paragraph(f"<b>The same in passages:</b> of 10,000 passages, {10000*(1-sh):,.0f} are known cows and {10000*sh:,.0f} are strangers. "
+             f"About {10000*(1-sh)*bs['wrong_known']['point']:.0f} known cows get a wrong name and about {10000*sh*bs['false_accept']['point']:.0f} strangers are accepted. "
+             f"Together about {10000*bs['silent']['point']:.0f} wrong names, or {pct(bs['silent'])}.", AB), Spacer(1, 4),
+   Paragraph("<b>Where the numbers come from.</b> The two error shares are measured on the test images of all 500 splits. "
+             f"The {100*sh:.0f}% of strangers is an assumption, because the data does not say how many strangers walk through a real gate. "
+             "We weight by this share and not by the number of images, so having more known images than stranger images does not change the result.", AB),
+   Paragraph(f"<b>How it chooses the threshold.</b> In each split we calculate the silent error for 80 thresholds and take the smallest one with at most {100*p3['settings']['silent_target']:.0f}%. "
+             f"The median of the 500 answers is {tau_f:.2f}. The confusion matrix and the ROC curve show what happens at each threshold; the silent error is the rule that picks one.", AB)]],
  [figure("A7. Four thresholds side by side", "eval_3a_four_thresholds.png", 14.5,
          f"the same confusion matrix at 0.28, 0.40, 0.60 and 0.70. Wrong names without warning (silent error) go from {pct(ex3['0.28'], 'silent')} to {pct(ex3['0.40'], 'silent')}, "
          f"{pct(ex3['0.60'], 'silent')} and {pct(ex3['0.70'], 'silent')}; images sent to a person from {pct(ex3['0.28'], 'review')} to {pct(ex3['0.70'], 'review')}.",

@@ -58,6 +58,15 @@ def test_vendor_threshold_numbers(text, J):
           [100 * vd["false_accept"][k] for k in ("median", "lo", "hi")], 0.51)
 
 
+def test_silent_error_equation(text, J):
+    p3 = J["step3_protocol"]
+    b, s = p3["main"]["animal_bootstrap"], p3["settings"]["stranger_share"]
+    known, wrong, strangers, accepted, silent = grab(r"\(test part\): ([\d.]+) x ([\d.]+)% \+ ([\d.]+) x ([\d.]+)% = ([\d.]+)%", text)
+    close([known, strangers], [1 - s, s], 1e-9)
+    close([wrong, accepted, silent], [100 * b[k]["point"] for k in ("wrong_known", "false_accept", "silent")], 0.051)
+    assert abs(known * wrong + strangers * accepted - silent) < 0.1        # the printed equation adds up
+
+
 def test_pair_fpr_is_computed_not_typed(text, J):
     close(grab(r"Pair FPR at 0\.28 recomputed = ([\d.]+)%", text), [100 * J["step1_vendor_audit"]["reproduced"]["pair_fpr_at_0_28"]], 0.0006)
 
