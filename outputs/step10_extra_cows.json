@@ -1,0 +1,314 @@
+{
+  "tau": 0.59,
+  "left_out": [
+    {
+      "cow": "cow_006",
+      "images": 1,
+      "registration": 0,
+      "calibration": 0,
+      "test": 1,
+      "first": "2020-03-07",
+      "last": "2020-03-07",
+      "missing": [
+        "registration",
+        "choosing",
+        "test"
+      ],
+      "accepted_as_stranger": 0.0,
+      "own_dates_possible": false
+    },
+    {
+      "cow": "cow_009",
+      "images": 95,
+      "registration": 63,
+      "calibration": 15,
+      "test": 2,
+      "first": "2020-02-11",
+      "last": "2020-03-01",
+      "missing": [
+        "test"
+      ],
+      "accepted_as_stranger": 0.3199,
+      "own_dates_possible": true
+    },
+    {
+      "cow": "cow_037",
+      "images": 2,
+      "registration": 0,
+      "calibration": 0,
+      "test": 2,
+      "first": "2020-03-01",
+      "last": "2020-03-01",
+      "missing": [
+        "registration",
+        "choosing",
+        "test"
+      ],
+      "accepted_as_stranger": 0.0,
+      "own_dates_possible": false
+    },
+    {
+      "cow": "cow_047",
+      "images": 39,
+      "registration": 13,
+      "calibration": 19,
+      "test": 0,
+      "first": "2020-02-11",
+      "last": "2020-02-26",
+      "missing": [
+        "test"
+      ],
+      "accepted_as_stranger": 0.0668,
+      "own_dates_possible": true
+    },
+    {
+      "cow": "cow_050",
+      "images": 30,
+      "registration": 16,
+      "calibration": 7,
+      "test": 1,
+      "first": "2020-02-12",
+      "last": "2020-03-01",
+      "missing": [
+        "test"
+      ],
+      "accepted_as_stranger": 0.0,
+      "own_dates_possible": true
+    },
+    {
+      "cow": "cow_051",
+      "images": 28,
+      "registration": 0,
+      "calibration": 15,
+      "test": 13,
+      "first": "2020-02-22",
+      "last": "2020-03-06",
+      "missing": [
+        "registration"
+      ],
+      "accepted_as_stranger": 0.0,
+      "own_dates_possible": true
+    },
+    {
+      "cow": "cow_056",
+      "images": 4,
+      "registration": 0,
+      "calibration": 0,
+      "test": 4,
+      "first": "2020-03-07",
+      "last": "2020-03-07",
+      "missing": [
+        "registration",
+        "choosing"
+      ],
+      "accepted_as_stranger": 0.0,
+      "own_dates_possible": false
+    },
+    {
+      "cow": "cow_066",
+      "images": 7,
+      "registration": 1,
+      "calibration": 2,
+      "test": 1,
+      "first": "2020-02-12",
+      "last": "2020-03-02",
+      "missing": [
+        "registration",
+        "choosing",
+        "test"
+      ],
+      "accepted_as_stranger": 0.0663,
+      "own_dates_possible": false
+    },
+    {
+      "cow": "cow_088",
+      "images": 74,
+      "registration": 54,
+      "calibration": 13,
+      "test": 2,
+      "first": "2020-02-05",
+      "last": "2020-03-04",
+      "missing": [
+        "test"
+      ],
+      "accepted_as_stranger": 0.0,
+      "own_dates_possible": true
+    },
+    {
+      "cow": "cow_108",
+      "images": 66,
+      "registration": 24,
+      "calibration": 35,
+      "test": 1,
+      "first": "2020-02-05",
+      "last": "2020-03-01",
+      "missing": [
+        "test"
+      ],
+      "accepted_as_stranger": 0.0,
+      "own_dates_possible": true
+    },
+    {
+      "cow": "cow_117",
+      "images": 7,
+      "registration": 4,
+      "calibration": 2,
+      "test": 1,
+      "first": "2020-02-13",
+      "last": "2020-03-04",
+      "missing": [
+        "registration",
+        "choosing",
+        "test"
+      ],
+      "accepted_as_stranger": 0.0,
+      "own_dates_possible": false
+    },
+    {
+      "cow": "cow_119",
+      "images": 9,
+      "registration": 9,
+      "calibration": 0,
+      "test": 0,
+      "first": "2020-02-05",
+      "last": "2020-02-12",
+      "missing": [
+        "choosing",
+        "test"
+      ],
+      "accepted_as_stranger": 0.0,
+      "own_dates_possible": false
+    },
+    {
+      "cow": "cow_133",
+      "images": 7,
+      "registration": 0,
+      "calibration": 0,
+      "test": 7,
+      "first": "2020-03-04",
+      "last": "2020-03-07",
+      "missing": [
+        "registration",
+        "choosing"
+      ],
+      "accepted_as_stranger": 0.0,
+      "own_dates_possible": false
+    }
+  ],
+  "n_strangers": 13,
+  "test1_independent": {
+    "0.28": {
+      "mean_over_cows": 0.9535,
+      "by_image": 0.9669,
+      "usual_test_strangers": 0.9137
+    },
+    "0.59": {
+      "mean_over_cows": 0.0348,
+      "by_image": 0.0907,
+      "usual_test_strangers": 0.0428,
+      "ci": [
+        0.0,
+        0.0892
+      ]
+    }
+  },
+  "main": {
+    "cows": 37,
+    "herd": 21,
+    "tau": {
+      "median": 0.59,
+      "lo": 0.47,
+      "hi": 0.64
+    },
+    "silent": {
+      "point": 0.0091,
+      "lo": 0.0039,
+      "hi": 0.0149
+    },
+    "review": {
+      "point": 0.2051,
+      "lo": 0.1526,
+      "hi": 0.2659
+    },
+    "auto_correct": {
+      "point": 0.7858,
+      "lo": 0.7211,
+      "hi": 0.8401
+    },
+    "false_accept": {
+      "point": 0.0718,
+      "lo": 0.0407,
+      "hi": 0.1093
+    }
+  },
+  "test2_more_strangers": {
+    "cows": 37,
+    "herd": 21,
+    "tau": {
+      "median": 0.59,
+      "lo": 0.48,
+      "hi": 0.64
+    },
+    "silent": {
+      "point": 0.0092,
+      "lo": 0.0041,
+      "hi": 0.0151
+    },
+    "review": {
+      "point": 0.2058,
+      "lo": 0.1528,
+      "hi": 0.2689
+    },
+    "auto_correct": {
+      "point": 0.7851,
+      "lo": 0.7201,
+      "hi": 0.8401
+    },
+    "false_accept": {
+      "point": 0.0732,
+      "lo": 0.0374,
+      "hi": 0.1197
+    },
+    "cal_strangers": 14,
+    "test_strangers": 15
+  },
+  "test3_own_dates": {
+    "cows": 43,
+    "herd": 21,
+    "tau": {
+      "median": 0.58,
+      "lo": 0.4748,
+      "hi": 0.64
+    },
+    "silent": {
+      "point": 0.0135,
+      "lo": 0.0054,
+      "hi": 0.0241
+    },
+    "review": {
+      "point": 0.181,
+      "lo": 0.1342,
+      "hi": 0.2272
+    },
+    "auto_correct": {
+      "point": 0.8054,
+      "lo": 0.758,
+      "hi": 0.8535
+    },
+    "false_accept": {
+      "point": 0.0931,
+      "lo": 0.0534,
+      "hi": 0.1423
+    },
+    "added": [
+      "cow_009",
+      "cow_047",
+      "cow_050",
+      "cow_051",
+      "cow_088",
+      "cow_108"
+    ],
+    "cal_strangers": 11,
+    "test_strangers": 11
+  }
+}
