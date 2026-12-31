@@ -139,6 +139,17 @@ A cow sent to a person is not a silent error, because somebody sees it.
 
                  = 0.95 x 1.1% + 0.05 x 5.9% = 1.3%
 
+![Final test confusion matrix](outputs/figures/eval_3_final_test.png)
+
+Where each number comes from (final test images):
+
+- **1.1%**: of every 100 images of known cows, about 80 are accepted under the right name, about 1 under another cow's name and about 19
+  go to a person. The green cell shows 81.0% because it counts all accepted images: 79.9% right name + 1.1% wrong name.
+- **5.9%**: the red cell. Of every 100 images of strangers, about 6 are accepted and about 94 go to a person.
+- **0.95 and 0.05**: not from the matrix. We assume that of 100 cows at the gate, 95 are known and 5 are strangers.
+
+The four-threshold figure shows 0.9% at 0.60 because it uses the images that choose the threshold. The final result is 1.3%.
+
 The two error shares are measured on the test images. The 5% of strangers is an assumption. The weights are this share and not the number
 of images, so having more known than stranger images does not change the result. Code: `curves()` in `src/protocol.py`.
 

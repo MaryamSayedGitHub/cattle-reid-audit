@@ -2,7 +2,7 @@
 
 python evaluation_pipeline.py -> outputs/evaluation_pipeline.json, figures/eval_1_vendor_test.png,
                                  figures/eval_2_unseen_cows.png, figures/eval_3a_four_thresholds.png,
-                                 figures/eval_3_before_after.png
+                                 figures/eval_3_before_after.png, figures/eval_3_final_test.png
 
 The vendor stages use the ids as delivered, stage 3 the corrected ids (load.py).
 
@@ -73,10 +73,17 @@ def draw(ax, c, title, counts):
             color, what, share = "#ffffff", "no unknown cow\nin this test", "not tested"
         else:
             share = pct(r[key])
+        if key == "TP":
+            what = "known, accepted:"
         shown = f"{c[key]:,}" if counts and r[key] is not None else share
         ax.add_patch(plt.Rectangle((x + .01, y + .01), .98, .98, color=color, lw=0))
         ax.text(x + .5, y + .78, name, ha="center", va="center", size=11, weight="bold")
         ax.text(x + .5, y + .52, shown, ha="center", va="center", size=25 if r[key] is not None else 16, weight="bold")
+        if key == "TP":  # accepted is not the same as right: show how many got another cow's name (a silent error)
+            ax.text(x + .5, y + .30, f"{what} {share} of row" if counts else what, ha="center", va="center", size=9, color="#52514e")
+            ax.text(x + .5, y + .20, f"right name {pct(r['TP'] - r['wrong_id'])}", ha="center", va="center", size=9.5, weight="bold", color="#1b6e1b")
+            ax.text(x + .5, y + .10, f"WRONG name {pct(r['wrong_id'])}", ha="center", va="center", size=9.5, weight="bold", color="#b42318")
+            continue
         ax.text(x + .5, y + .22, f"{what}\n{share} of row" if counts and r[key] is not None else what, ha="center", va="center", size=9, color="#52514e")
     ax.set(xlim=(0, 2), ylim=(0, 2))
     ax.set_xticks([.5, 1.5], ["System: known", "System: unknown"])
@@ -170,7 +177,7 @@ if __name__ == "__main__":
     for ax, (tau, c) in zip(axes.flat, calib.items()):
         r = silent_and_review(c)
         draw(ax, c, f"{tau:.2f}: silent error {pct(r['silent'])}, review {pct(r['review'])}", False)
-    fig.text(.5, .012, f"Calibration part, {R.N_DRAWS} draws pooled. Cells: % of each row. Silent error and review assume {100 * P.STRANGER_SHARE:.0f}% strangers.", ha="center", size=9, color="#52514e")
+    fig.text(.5, .012, f"Images used to CHOOSE the threshold (not the final test), {R.N_DRAWS} draws pooled. Cells: % of each row. Silent error and review assume {100 * P.STRANGER_SHARE:.0f}% strangers.", ha="center", size=9, color="#52514e")
     fig.tight_layout(rect=(0, .03, 1, 1), h_pad=2.5)
     fig.savefig(OUT / "figures" / "eval_3a_four_thresholds.png", dpi=150)
 
@@ -180,6 +187,12 @@ if __name__ == "__main__":
     for x, n in ((.27, "stage3_fair_before_0.28"), (.77, "stage3_fair_after_chosen")):
         a = res[n]["accuracy"]
         fig.text(x, .06, f"Accuracy: known {pct(a['known'])}, unknown {pct(a['unknown'])}, balanced {pct(a['balanced'])}", ha="center", size=9)
-    fig.text(.5, .015, f"Fair protocol, 26 registered cows, {R.N_DRAWS} draws pooled. Cells are percentages of each row.", ha="center", size=9, color="#52514e")
+    fig.text(.5, .015, f"Final TEST images, 26 registered cows, {R.N_DRAWS} draws pooled. Cells are percentages of each row.", ha="center", size=9, color="#52514e")
     fig.tight_layout(rect=(0, .09, 1, 1))
     fig.savefig(OUT / "figures" / "eval_3_before_after.png", dpi=150)
+
+    # the "after" matrix alone: the report explains the silent error with it
+    fig, ax = plt.subplots(figsize=(5.2, 4.5))
+    draw(ax, after, f"Final test, our threshold (median {chosen:.2f})", False)
+    fig.tight_layout()
+    fig.savefig(OUT / "figures" / "eval_3_final_test.png", dpi=150)

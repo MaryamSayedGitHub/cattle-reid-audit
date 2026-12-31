@@ -61,10 +61,14 @@ def test_vendor_threshold_numbers(text, J):
 def test_silent_error_equation(text, J):
     p3 = J["step3_protocol"]
     b, s = p3["main"]["animal_bootstrap"], p3["settings"]["stranger_share"]
-    known, wrong, strangers, accepted, silent = grab(r"\(test part\): ([\d.]+) x ([\d.]+)% \+ ([\d.]+) x ([\d.]+)% = ([\d.]+)%", text)
+    known, wrong, strangers, accepted, silent = grab(r"= ([\d.]+) x ([\d.]+)% \+ ([\d.]+) x ([\d.]+)% = ([\d.]+)% \(final result", text)
     close([known, strangers], [1 - s, s], 1e-9)
     close([wrong, accepted, silent], [100 * b[k]["point"] for k in ("wrong_known", "false_accept", "silent")], 0.051)
     assert abs(known * wrong + strangers * accepted - silent) < 0.1        # the printed equation adds up
+    m = J["evaluation_pipeline"]["stage3_fair_after_chosen"]["row_rates"]
+    total, right, wrong_name = grab(r"green cell says ([\d.]+)% because it counts all accepted images: ([\d.]+)% right name \+ ([\d.]+)% wrong name", text)
+    close([total, right, wrong_name], [100 * m["TP"], 100 * (m["TP"] - m["wrong_id"]), 100 * m["wrong_id"]], 0.051)
+    assert abs(right + wrong_name - total) < 0.01 and wrong_name == wrong and round(100 * m["FP"], 1) == accepted  # matrix = equation
 
 
 def test_pair_fpr_is_computed_not_typed(text, J):

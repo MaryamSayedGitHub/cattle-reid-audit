@@ -276,7 +276,7 @@ diagrams.protocol(F / "protocol.png", un["actually_trained"] + un["truly_unseen"
 AB = ParagraphStyle("AB", parent=B, fontSize=9.4, leading=12.6, spaceAfter=3)
 bf, af = ev["stage3_fair_before_0.28"], ev["stage3_fair_after_chosen"]; ex3 = ev["stage3a_calibration_examples"]
 roc = json.load(open(O / "roc_curve.json"))
-sh = p3["settings"]["stranger_share"]
+sh = p3["settings"]["stranger_share"]; fin = af["row_rates"]
 ic = p3["image_counts"]; fs = ic["first_split"]; total = sum(v["images"] for v in ic["all_cows"].values())
 nc = lambda v: f"{v['images']} images, {v['cows']} cows"
 PERIODS = [("registration", "Up to 16 Feb"), ("gap", "Gap, 17 to 20 Feb"), ("choosing", "21 to 29 Feb"), ("test", "From 1 March")]
@@ -330,22 +330,32 @@ pages = [
         ["Known cow", f"below {tau_f:.2f}", "Says unknown, a person checks", "FN", "No"],
         ["Stranger", f"{tau_f:.2f} or more", "Logs the name of a known cow", "FP", "<b>YES, type 2</b>"],
         ["Stranger", f"below {tau_f:.2f}", "Says unknown, a person checks", "TN", "No"]], [2.5*cm, 2.8*cm, 5.6*cm, 4.0*cm, 2.8*cm], fs=8), Spacer(1, 8),
-   Paragraph("<b>The equation</b>", AB),
+   Table([[[Paragraph("<b>Step 1. Read the final confusion matrix (test images)</b>", AB),
+            Paragraph(f"<b>Of every 100 images of known cows:</b> about {100*(fin['TP']-fin['wrong_id']):.0f} are accepted under the right name, about {100*fin['wrong_id']:.0f} is accepted under "
+                      f"ANOTHER cow's name, and about {100*fin['FN']:.0f} go to a person.", AB), Spacer(1, 3),
+            Paragraph(f"The green cell says {r1(fin['TP'])}% because it counts all accepted images: {r1(fin['TP']-fin['wrong_id'])}% right name + {r1(fin['wrong_id'])}% wrong name. "
+                      f"Only the <b>{r1(fin['wrong_id'])}%</b> is a silent error.", AB), Spacer(1, 3),
+            Paragraph(f"<b>Of every 100 images of strangers:</b> about {100*fin['TN']:.0f} go to a person and about {100*fin['FP']:.0f} are accepted. "
+                      f"This is the red cell, <b>{r1(fin['FP'])}%</b>. All of it is silent error, because a stranger has no right name here.", AB)],
+           img("eval_3_final_test.png", 8.0*cm)]], colWidths=[9.3*cm, 8.2*cm],
+         style=[("VALIGN", (0,0), (-1,-1), "TOP"), ("LEFTPADDING", (0,0), (-1,-1), 0)]), Spacer(1, 3),
+   Paragraph(f"<b>Step 2. Say how often each kind of cow walks in.</b> We assume that of 100 cows at the gate, {100*(1-sh):.0f} are known and {100*sh:.0f} are strangers. "
+             "This is an assumption, not a measurement and not a number from the matrix: the data does not say how many strangers walk through a real gate.", AB), Spacer(1, 4),
+   Paragraph("<b>Step 3. Put both together</b>", AB),
    Table([[Paragraph("Silent error = (share of known cows at the gate x share of known-cow images logged under a wrong name)<br/>"
-                     "+ (share of strangers at the gate x share of stranger images accepted)", AB)]], colWidths=[17.5*cm],
-         style=[("BOX", (0,0), (-1,-1), .8, colors.HexColor("#8a8984")), ("BACKGROUND", (0,0), (-1,-1), colors.HexColor("#f0efec")), ("BOTTOMPADDING", (0,0), (-1,-1), 7), ("TOPPADDING", (0,0), (-1,-1), 7)]),
-   Spacer(1, 6),
-   Paragraph(f"<b>With our numbers (test part):</b> {1-sh:.2f} x {pct(bs['wrong_known'])} + {sh:.2f} x {pct(bs['false_accept'])} = <b>{pct(bs['silent'])}</b>", AB),
-   Paragraph(f"<b>The same in passages:</b> of 10,000 passages, {10000*(1-sh):,.0f} are known cows and {10000*sh:,.0f} are strangers. "
-             f"About {10000*(1-sh)*bs['wrong_known']['point']:.0f} known cows get a wrong name and about {10000*sh*bs['false_accept']['point']:.0f} strangers are accepted. "
-             f"Together about {10000*bs['silent']['point']:.0f} wrong names, or {pct(bs['silent'])}.", AB), Spacer(1, 4),
-   Paragraph("<b>Where the numbers come from.</b> The two error shares are measured on the test images of all 500 splits. "
-             f"The {100*sh:.0f}% of strangers is an assumption, because the data does not say how many strangers walk through a real gate. "
-             "We weight by this share and not by the number of images, so having more known images than stranger images does not change the result.", AB),
+                     "+ (share of strangers at the gate x share of stranger images accepted)<br/>"
+                     f"= {1-sh:.2f} x {pct(bs['wrong_known'])} + {sh:.2f} x {pct(bs['false_accept'])} = <b>{pct(bs['silent'])}</b> (final result, test images)", AB)]], colWidths=[17.5*cm],
+         style=[("BOX", (0,0), (-1,-1), .8, colors.HexColor("#8a8984")), ("BACKGROUND", (0,0), (-1,-1), colors.HexColor("#f0efec")), ("BOTTOMPADDING", (0,0), (-1,-1), 6), ("TOPPADDING", (0,0), (-1,-1), 5)]),
+   Spacer(1, 4),
+   Paragraph(f"<b>The same in cows:</b> of 10,000 passages, {10000*(1-sh):,.0f} are known cows and {10000*sh:,.0f} are strangers. "
+             f"About {10000*(1-sh)*bs['wrong_known']['point']:.0f} known cows get a wrong name and about {10000*sh*bs['false_accept']['point']:.0f} strangers are accepted: "
+             f"about {10000*bs['silent']['point']:.0f} wrong names, or {pct(bs['silent'])}.", AB), Spacer(1, 3),
+   Paragraph(f"<b>Why A7 shows {pct(ex3['0.60'], 'silent')} at 0.60 and not {pct(bs['silent'])}.</b> A7 uses the images that CHOOSE the threshold (strangers accepted {r1(ex3['0.60']['row_rates']['FP'])}%). "
+             f"This page uses the final test images (strangers accepted {r1(fin['FP'])}%). The final result is {pct(bs['silent'])}.", AB), Spacer(1, 3),
    Paragraph(f"<b>How it chooses the threshold.</b> In each split we calculate the silent error for 80 thresholds and take the smallest one with at most {100*p3['settings']['silent_target']:.0f}%. "
              f"The median of the 500 answers is {tau_f:.2f}. The confusion matrix and the ROC curve show what happens at each threshold; the silent error is the rule that picks one.", AB)]],
  [figure("A7. Four thresholds side by side", "eval_3a_four_thresholds.png", 14.5,
-         f"the same confusion matrix at 0.28, 0.40, 0.60 and 0.70. Wrong names without warning (silent error) go from {pct(ex3['0.28'], 'silent')} to {pct(ex3['0.40'], 'silent')}, "
+         f"the same confusion matrix at 0.28, 0.40, 0.60 and 0.70, on the images that choose the threshold (the final test is in A6b). The green cell is split into right name and wrong name. Wrong names without warning (silent error) go from {pct(ex3['0.28'], 'silent')} to {pct(ex3['0.40'], 'silent')}, "
          f"{pct(ex3['0.60'], 'silent')} and {pct(ex3['0.70'], 'silent')}; images sent to a person from {pct(ex3['0.28'], 'review')} to {pct(ex3['0.70'], 'review')}.",
          "0.28 and 0.40 are too loose. 0.70 is safe but sends about half of the passages to a person. 0.60 is close to our 1% target with far fewer checks.")],
  [figure("A7b. The same four thresholds on the ROC curve", "roc_four_thresholds.png", 16.0,
