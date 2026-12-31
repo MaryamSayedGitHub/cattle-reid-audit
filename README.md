@@ -97,6 +97,13 @@ pool all images of the 500 splits; the 96.2% in the results table is the median 
 Four example thresholds on the calibration part. 0.28 and 0.40 miss the 1% silent-error target; 0.70 meets it but sends half
 of the passages to a person; 0.60 meets it there (0.9%) with far less review. The protocol itself tries 80 thresholds, never on the test part.
 
+![ROC curve at four thresholds](outputs/figures/roc_four_thresholds.png)
+
+The same four thresholds on the ROC curve (`src/roc_curve.py`). The curve is the same in every panel, only the point moves: a higher
+threshold accepts fewer strangers (left) and fewer known cows (down). AUC is 0.962 on the images used to choose the threshold and 0.965
+on the test images. The curve shows the options; the threshold is chosen with the 1% limit on silent error. The equal-error point, the
+vendor's way to choose, would be 0.56 here with a silent error of 1.6%.
+
 Plain accuracy is not used to choose: with 5% strangers it favours the vendor threshold (92.0% vs 80.6%), because strangers are
 rare and a check by a person counts the same as a wrong name. Source: `outputs/evaluation_pipeline.json`.
 
@@ -192,7 +199,7 @@ The run needs `data/` (metadata, and the images for brightness and figures), `em
 
 ## Tests
     uv sync                      # installs pytest and pypdf (dev group)
-    uv run pytest -q             # 44 tests: metric definitions, evaluation pipeline, embedding alignment, leakage, threshold logic, report numbers, score_new
+    uv run pytest -q             # 45 tests: metric definitions, evaluation pipeline, embedding alignment, leakage, threshold logic, report numbers, score_new
 Tests that need the kit are skipped (not failed) when KIT is unset; tests that read outputs/ are skipped until `run_all.py` has run.
 `tests/test_report_numbers.py` compares the key numbers printed in the PDF with the JSON value each one comes from.
 
@@ -207,6 +214,7 @@ Tests that need the kit are skipped (not failed) when KIT is unset; tests that r
     uv run python src\pair_grid.py cow_068 cow_115 6      # also: cow_081 cow_136 6, cow_068 cow_017 6, cow_083 cow_083b 6, cow_060 cow_009 6
     uv run python src\run_protocol.py
     uv run python src\evaluation_pipeline.py
+    uv run python src\roc_curve.py
     uv run python src\robustness.py
     uv run python src\extra_cows.py
     uv run python src\herd_growth.py
@@ -240,6 +248,7 @@ bootstrap when labels are present).
 | src/protocol.py | fair open-set protocol (library) |
 | src/run_protocol.py | 500 random animal-level splits, threshold choice, uncertainty, figures |
 | src/evaluation_pipeline.py | confusion matrix and accuracy in 3 stages: vendor test, 51 unseen ids added, fair protocol (four example thresholds, then before/after the change) |
+| src/roc_curve.py | ROC curve of the known / unknown decision, with four example thresholds |
 | src/check_videos.py | shows the 839 multi-animal videos are multi-cow clips (not label errors); same-cow-same-video leakage |
 | src/check_mislabels.py | image-level label scan: 1 strong mislabel candidate (img_01714) |
 | src/per_cow_lighting.py | per-cow accuracy table and brightness (lighting proxy) check, cow-level bootstrap |

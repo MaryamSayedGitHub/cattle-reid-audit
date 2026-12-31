@@ -1,0 +1,36 @@
+{
+  "points": {
+    "0.28": {
+      "known_accepted": 0.999618,
+      "strangers_accepted": 0.941734,
+      "silent": 0.065947,
+      "review": 0.003276
+    },
+    "0.40": {
+      "known_accepted": 0.994401,
+      "strangers_accepted": 0.579829,
+      "silent": 0.045813,
+      "review": 0.026328
+    },
+    "0.60": {
+      "known_accepted": 0.82184,
+      "strangers_accepted": 0.049731,
+      "silent": 0.009214,
+      "review": 0.216766
+    },
+    "0.70": {
+      "known_accepted": 0.514955,
+      "strangers_accepted": 0.006783,
+      "silent": 0.000352,
+      "review": 0.510453
+    }
+  },
+  "auc_choosing": 0.9624,
+  "auc_test": 0.965,
+  "eer": {
+    "threshold": 0.561,
+    "rate": 0.0992,
+    "silent": 0.016192,
+    "review": 0.139352
+  }
+}

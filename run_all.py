@@ -24,6 +24,7 @@ STEPS = [
     ("pair_grid", ["cow_060", "cow_009", "6"], "data: two cows the model confuses"),
     ("run_protocol", [], "protocol: 500 random splits, choose the threshold, score it"),
     ("evaluation_pipeline", [], "protocol: confusion matrices, vendor test -> unseen cows -> ours"),
+    ("roc_curve", [], "protocol: ROC curve with four example thresholds"),
     ("robustness", [], "checks: other time windows"),
     ("extra_cows", [], "checks: the 13 cows with few images, and the result without them"),
     ("herd_growth", [], "checks: bigger herds"),

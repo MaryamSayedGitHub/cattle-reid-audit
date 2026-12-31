@@ -32,7 +32,7 @@ def pipeline(path, tau):
              ("2. Audit the vendor", "audit_vendor, open_set_preview", "Repeat the 99.7%. Then ask: were the test cows really new?", GREY),
              ("3. Check the data", "check_videos, check_mislabels,\ncheck_081_136, pair_grid", "Look for wrong labels and for one cow under two ids.", GREY),
              ("4. Fair protocol", "run_protocol (uses protocol.py)", f"500 random splits. Choose the threshold ({tau}),\nthen test it on other cows.", GREEN),
-             ("5. Confusion matrices", "evaluation_pipeline", "Compare: vendor test, then unseen cows, then our protocol.", GREEN),
+             ("5. Matrices and ROC", "evaluation_pipeline, roc_curve", "Compare: vendor test, then unseen cows, then our protocol.", GREEN),
              ("6. Stress checks", "robustness, extra_cows, herd_growth,\nper_cow_lighting, tau_rule", "Does it hold with other dates, more cows, dark images?", YELLOW),
              ("7. Build the report", "build_report", "Read every result from outputs/ and write the PDF.", BLUE)]
     h, gap = .86, .3

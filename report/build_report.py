@@ -275,6 +275,7 @@ diagrams.protocol(F / "protocol.png", un["actually_trained"] + un["truly_unseen"
                   main3["n_pool"], main3["herd_size"], p3["settings"]["cal_strangers"], p3["settings"]["test_strangers"] + main3["n_test_only"], p3["image_counts"]["all_cows"])
 AB = ParagraphStyle("AB", parent=B, fontSize=9.4, leading=12.6, spaceAfter=3)
 bf, af = ev["stage3_fair_before_0.28"], ev["stage3_fair_after_chosen"]; ex3 = ev["stage3a_calibration_examples"]
+roc = json.load(open(O / "roc_curve.json"))
 ic = p3["image_counts"]; fs = ic["first_split"]; total = sum(v["images"] for v in ic["all_cows"].values())
 nc = lambda v: f"{v['images']} images, {v['cows']} cows"
 PERIODS = [("registration", "Up to 16 Feb"), ("gap", "Gap, 17 to 20 Feb"), ("choosing", "21 to 29 Feb"), ("test", "From 1 March")]
@@ -323,6 +324,11 @@ pages = [
          f"the same confusion matrix at 0.28, 0.40, 0.60 and 0.70. Wrong names without warning (silent error) go from {pct(ex3['0.28'], 'silent')} to {pct(ex3['0.40'], 'silent')}, "
          f"{pct(ex3['0.60'], 'silent')} and {pct(ex3['0.70'], 'silent')}; images sent to a person from {pct(ex3['0.28'], 'review')} to {pct(ex3['0.70'], 'review')}.",
          "0.28 and 0.40 are too loose. 0.70 is safe but sends about half of the passages to a person. 0.60 is close to our 1% target with far fewer checks.")],
+ [figure("A7b. The same four thresholds on the ROC curve", "roc_four_thresholds.png", 16.0,
+         "one curve, drawn four times. Up: known cows accepted. Right: strangers accepted. The best place is the top left corner. The orange point is the threshold of that panel.",
+         f"raising the threshold moves the point down and to the left: fewer strangers pass, but more known cows go to a person. The area under the curve (AUC) is {roc['auc_choosing']:.3f} "
+         f"on the images used to choose the threshold and {roc['auc_test']:.3f} on the test images; 1 is perfect and 0.5 is guessing. The curve shows the options, it does not choose. "
+         f"We choose with the 1% limit on silent error. The vendor's way (the point where both errors are equal) would give {roc['eer']['threshold']:.2f} here, with a silent error of {pct(roc['eer'], 'silent')}.")],
  [figure("A8. The trade-off over all thresholds", "threshold_tradeoff.png", 15.5,
          "red: wrong names without warning. Blue: passages sent to a person. The dotted line is the 1% target. The shaded area shows how much the 500 splits differ.",
          "moving right lowers the red line and raises the blue one. We take the smallest threshold that brings red down to about 1%."),

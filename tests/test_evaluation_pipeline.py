@@ -18,3 +18,11 @@ def test_confusion_and_accuracy_hand_example():
 def test_a_test_without_unknown_cows_reports_none_not_a_number():
     c = confusion([0.9, 0.8], [True, True], [True, True], tau=0.5)
     assert rates(c)["TN"] is None and accuracy(c)["unknown"] is None and accuracy(c)["balanced"] is None
+
+
+def test_roc_points_match_the_four_confusion_matrices(outputs):
+    points, matrices = outputs["roc_curve"]["points"], outputs["evaluation_pipeline"]["stage3a_calibration_examples"]
+    assert points.keys() == matrices.keys() and len(points) == 4
+    for tau, p in points.items():
+        assert p["known_accepted"] == matrices[tau]["row_rates"]["TP"] and p["strangers_accepted"] == matrices[tau]["row_rates"]["FP"]
+        assert p["silent"] == matrices[tau]["silent"] and p["review"] == matrices[tau]["review"]
