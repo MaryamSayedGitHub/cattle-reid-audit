@@ -376,6 +376,115 @@
       }
     }
   },
+  "image_counts": {
+    "all_cows": {
+      "registration": {
+        "images": 871,
+        "cows": 45
+      },
+      "gap": {
+        "images": 263,
+        "cows": 41
+      },
+      "choosing": {
+        "images": 772,
+        "cows": 45
+      },
+      "test": {
+        "images": 450,
+        "cows": 48
+      }
+    },
+    "first_split": {
+      "registered": {
+        "registration": {
+          "images": 502,
+          "cows": 26
+        },
+        "gap": {
+          "images": 144,
+          "cows": 24
+        },
+        "choosing": {
+          "images": 484,
+          "cows": 26
+        },
+        "test": {
+          "images": 259,
+          "cows": 25
+        }
+      },
+      "strangers_to_choose": {
+        "registration": {
+          "images": 163,
+          "cows": 8
+        },
+        "gap": {
+          "images": 62,
+          "cows": 8
+        },
+        "choosing": {
+          "images": 144,
+          "cows": 8
+        },
+        "test": {
+          "images": 89,
+          "cows": 8
+        }
+      },
+      "strangers_to_test": {
+        "registration": {
+          "images": 206,
+          "cows": 11
+        },
+        "gap": {
+          "images": 57,
+          "cows": 9
+        },
+        "choosing": {
+          "images": 144,
+          "cows": 11
+        },
+        "test": {
+          "images": 102,
+          "cows": 15
+        }
+      },
+      "tau": 0.6,
+      "used": {
+        "registration": {
+          "registered": {
+            "images": 252,
+            "cows": 26
+          },
+          "strangers": {
+            "images": 0,
+            "cows": 0
+          }
+        },
+        "choosing": {
+          "registered": {
+            "images": 450,
+            "cows": 26
+          },
+          "strangers": {
+            "images": 189,
+            "cows": 8
+          }
+        },
+        "test": {
+          "registered": {
+            "images": 259,
+            "cows": 25
+          },
+          "strangers": {
+            "images": 244,
+            "cows": 16
+          }
+        }
+      }
+    }
+  },
   "enrolment_images_sweep": {
     "1": {
       "rank1_known": {

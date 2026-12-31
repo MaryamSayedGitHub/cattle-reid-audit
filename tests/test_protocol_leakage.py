@@ -64,3 +64,14 @@ def test_roles_are_disjoint_within_a_draw(pool, R):
 def test_draws_are_deterministic(pool, R):
     a, b = R.one_draw(pool, 3), R.one_draw(pool, 3)
     assert a["tau"] == b["tau"] and np.array_equal(a["tst"]["best"], b["tst"]["best"])
+
+
+def test_image_counts_add_up(kit_data, outputs):
+    """The image table in the report and README: each period is shared out completely between the three groups."""
+    meta, _, splits, _ = kit_data
+    c = outputs["step3_protocol"]["image_counts"]
+    s = c["first_split"]
+    for k, n in c["all_cows"].items():
+        for what in ("images", "cows"):
+            assert n[what] == sum(s[g][k][what] for g in ("registered", "strangers_to_choose", "strangers_to_test"))
+    assert sum(n["images"] for n in c["all_cows"].values()) == (~meta.animal_id.isin(set(splits.animal_id))).sum()

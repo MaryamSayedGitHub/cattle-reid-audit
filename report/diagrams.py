@@ -47,8 +47,9 @@ def pipeline(path, tau):
     fig.savefig(path, dpi=150); plt.close(fig)
 
 
-def protocol(path, ids, trained, unseen, cows, pool, herd, cal, test):
-    fig, ax = canvas(9.6, 6.9)
+def protocol(path, ids, trained, unseen, cows, pool, herd, cal, test, counts):
+    fig, ax = canvas(9.6, 7.2)
+    ax.set_ylim(-.3, 6.9)
     box(ax, 3.3, 6.1, 3.0, .7, f"{ids} ids in the data", size=11)
     arrow(ax, 4.2, 6.1, 2.2, 5.6); arrow(ax, 5.4, 6.1, 6.9, 5.6)
     box(ax, .5, 4.8, 3.4, .8, f"{trained} ids: seen in training", "not used: the model knows them", RED)
@@ -62,12 +63,14 @@ def protocol(path, ids, trained, unseen, cows, pool, herd, cal, test):
     box(ax, .3, 2.3, 2.9, .8, f"{herd} registered cows", "the system should know them", BLUE)
     box(ax, 3.35, 2.3, 2.9, .8, f"{cal} strangers", "used to CHOOSE the threshold", YELLOW)
     box(ax, 6.4, 2.3, 2.9, .8, f"{test} other strangers", f"{test - cows + pool} + {cows - pool}, used to TEST it", GREY)
-    ax.text(.3, 1.78, "Dates for the registered cows", size=10.5, weight="bold", color=INK)
+    ax.text(.3, 1.78, "Dates for the registered cows, and what the 50 cows have in each period", size=10.5, weight="bold", color=INK)
     box(ax, .3, .75, 2.5, .8, "up to 16 Feb", "register: up to 10 images", BLUE)
     box(ax, 2.9, .75, 1.1, .8, "gap", "5 days", "#ffffff", 9.5)
     box(ax, 4.1, .75, 2.4, .8, "21 to 29 Feb", "choose the threshold", YELLOW)
     box(ax, 6.6, .75, 2.7, .8, "from 1 March", "final test", GREY)
-    arrow(ax, .3, .5, 9.3, .5)
-    ax.text(9.3, .22, "time", ha="right", size=9.5, color=MUTED)
-    ax.text(.3, .22, "2020. Strangers are never registered, so any of their later images can be used.", size=9, color=MUTED)
+    for x, k in ((1.55, "registration"), (3.45, "gap"), (5.3, "choosing"), (7.95, "test")):
+        ax.text(x, .62, f"{counts[k]['images']} images\n{counts[k]['cows']} cows", ha="center", va="top", size=9.5, weight="bold", color=INK)
+    arrow(ax, .3, .12, 9.3, .12)
+    ax.text(9.3, -.12, "time", ha="right", size=9.5, color=MUTED)
+    ax.text(.3, -.12, "2020. Strangers are never registered, so any of their later images can be used.", size=9, color=MUTED)
     fig.savefig(path, dpi=150); plt.close(fig)

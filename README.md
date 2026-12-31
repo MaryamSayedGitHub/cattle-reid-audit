@@ -22,6 +22,26 @@ Deliverables: [outputs/claims.csv](outputs/claims.csv), [outputs/data_issues.csv
 
 Which cows and which dates the fair protocol (step 4) uses.
 
+Images and cows per period, for the 50 never-trained cows. The second column is the same in every split; which cows are known or unknown changes, so the
+other three show the first of the 500 splits:
+
+| Period | All 50 cows | Known: 26 registered cows | Unknown: 8 to choose | Unknown: 16 to test |
+|---|---|---|---|---|
+| Up to 16 Feb | 871 images, 45 cows | 502 images, 26 cows | 163 images, 8 cows | 206 images, 11 cows |
+| Gap, 17 to 20 Feb | 263 images, 41 cows | 144 images, 24 cows | 62 images, 8 cows | 57 images, 9 cows |
+| 21 to 29 Feb | 772 images, 45 cows | 484 images, 26 cows | 144 images, 8 cows | 144 images, 11 cows |
+| From 1 March | 450 images, 48 cows | 259 images, 25 cows | 89 images, 8 cows | 102 images, 15 cows |
+| Total | 2356 images, 50 cows | 1389 images | 458 images | 509 images |
+
+| Used in the first split | Known | Unknown |
+|---|---|---|
+| Registration | 252 images, 26 cows | 0 |
+| Choosing the threshold | 450 images, 26 cows | 189 images, 8 cows |
+| Test | 259 images, 25 cows | 244 images, 16 cows |
+
+A cow can have no image in a period, so the number of cows differs. Fewer images are used than exist: at most 10 per cow for registration and 30 per cow in the other parts. The gap costs 263 images (11%).
+Unknown cows are never registered, so their images come from both later periods. Source: `image_counts` in `outputs/step3_protocol.json`.
+
 ## Results
 
 | Measure (herd of 26 never-trained cows, 5% strangers) | Vendor threshold 0.28 | Our threshold 0.60 |
@@ -172,7 +192,7 @@ The run needs `data/` (metadata, and the images for brightness and figures), `em
 
 ## Tests
     uv sync                      # installs pytest and pypdf (dev group)
-    uv run pytest -q             # 43 tests: metric definitions, evaluation pipeline, embedding alignment, leakage, threshold logic, report numbers, score_new
+    uv run pytest -q             # 44 tests: metric definitions, evaluation pipeline, embedding alignment, leakage, threshold logic, report numbers, score_new
 Tests that need the kit are skipped (not failed) when KIT is unset; tests that read outputs/ are skipped until `run_all.py` has run.
 `tests/test_report_numbers.py` compares the key numbers printed in the PDF with the JSON value each one comes from.
 

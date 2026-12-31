@@ -272,9 +272,12 @@ import diagrams
 main3 = p3["main"]; un = p1["unseen"]
 diagrams.pipeline(F / "pipeline.png", tau_f)
 diagrams.protocol(F / "protocol.png", un["actually_trained"] + un["truly_unseen"], un["actually_trained"], un["truly_unseen"], main3["n_pool"] + main3["n_test_only"],
-                  main3["n_pool"], main3["herd_size"], p3["settings"]["cal_strangers"], p3["settings"]["test_strangers"] + main3["n_test_only"])
+                  main3["n_pool"], main3["herd_size"], p3["settings"]["cal_strangers"], p3["settings"]["test_strangers"] + main3["n_test_only"], p3["image_counts"]["all_cows"])
 AB = ParagraphStyle("AB", parent=B, fontSize=9.4, leading=12.6, spaceAfter=3)
 bf, af = ev["stage3_fair_before_0.28"], ev["stage3_fair_after_chosen"]; ex3 = ev["stage3a_calibration_examples"]
+ic = p3["image_counts"]; fs = ic["first_split"]; total = sum(v["images"] for v in ic["all_cows"].values())
+nc = lambda v: f"{v['images']} images, {v['cows']} cows"
+PERIODS = [("registration", "Up to 16 Feb"), ("gap", "Gap, 17 to 20 Feb"), ("choosing", "21 to 29 Feb"), ("test", "From 1 March")]
 rr = lambda s, k: f"{r1(s['row_rates'][k])}%"
 
 def figure(title, name, width, see, mean):
@@ -290,7 +293,19 @@ pages = [
  [figure("A2. The fair protocol: which cows and which dates", "protocol.png", 17.0,
          f"how the {un['actually_trained'] + un['truly_unseen']} ids become the {main3['n_pool'] + main3['n_test_only']} cows we test on, how each split divides them into three groups, and which dates each part uses.",
          "the cows are new to the model, the test images are days later than the registration images, and the threshold is tested on strangers that were not used to choose it. "
-         "The vendor's test had none of these three protections.")],
+         "The vendor's test had none of these three protections."),
+  [Paragraph("How many images and cows", H2),
+   tbl([["Period", "All 50 cows (same in every split)", "First split: known (26 registered cows)", "First split: unknown, to choose (8)", "First split: unknown, to test (16)"]] +
+       [[name, nc(ic["all_cows"][k]), nc(fs["registered"][k]), nc(fs["strangers_to_choose"][k]), nc(fs["strangers_to_test"][k])] for k, name in PERIODS] +
+       [["Total", f"{total} images, 50 cows"] + [f"{sum(v['images'] for v in fs[g].values())} images" for g in ("registered", "strangers_to_choose", "strangers_to_test")]], [3.6*cm, 3.6*cm, 3.6*cm, 3.4*cm, 3.3*cm], fs=7.6),
+   Spacer(1, 5),
+   tbl([["Used in the first split", "Known", "Unknown"]] +
+       [[name, nc(fs["used"][k]["registered"]), nc(fs["used"][k]["strangers"])] for k, name in (("registration", "Registration"), ("choosing", "Choosing the threshold"), ("test", "Test"))],
+       [6.4*cm, 3.6*cm, 3.6*cm], fs=7.6),
+   Spacer(1, 3),
+   Paragraph("Which cows are known or unknown changes in every split, so only the first column is fixed. A cow can have no image in a period, so the number of cows differs. Fewer images are used than exist: at most 10 per cow for registration "
+             f"and 30 per cow in the other parts. The gap costs {ic['all_cows']['gap']['images']} of {total} images ({100*ic['all_cows']['gap']['images']/total:.0f}%). "
+             "Unknown cows are never registered, so their images come from both later periods; the 8 cows with few images use all they have.", AB)]],
  [figure("A3. Stage 1: the vendor's own test", "eval_1_vendor_test.png", 11.0,
          "all 657 test images belong to cows the system knows, and all are accepted. The lower row is empty.",
          "99.7% only says that the system recognises cows it was trained on. Nobody checked what happens when a stranger walks in."),

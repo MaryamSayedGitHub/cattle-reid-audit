@@ -8,6 +8,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from sklearn.metrics import roc_auc_score
 
 import protocol as P
@@ -102,6 +103,28 @@ def run(exclude=P.EXCLUDE_DEFAULT, s=P.STRANGER_SHARE, n=N_DRAWS, collect=False,
     return out
 
 
+def image_counts(pool):
+    """Images and cows (never-trained) per period, the same in every split, and who holds and uses them in the first split."""
+    day = pd.to_datetime(meta.capture_date)
+    cut, p0, p1 = pd.Timestamp(P.CUTOFF), pd.Timestamp(P.CUTOFF) + pd.Timedelta(days=P.GAP_DAYS), pd.Timestamp(P.SPLIT_PROBE)
+    parts = {"registration": day <= cut, "gap": (day > cut) & (day < p0), "choosing": (day >= p0) & (day < p1), "test": day >= p1}
+    def count(cows):
+        rows = {k: meta.animal_id[v & meta.animal_id.isin(cows)] for k, v in parts.items()}
+        return {k: dict(images=len(r), cows=int(r.nunique())) for k, r in rows.items()}
+
+    def used(part, known):
+        a = d[part]["animal"][d[part]["known"] == known]
+        return dict(images=len(a), cows=len(set(a)))
+
+    d = one_draw(pool, 0)
+    groups = {"registered": d["R"], "strangers_to_choose": sorted(set(d["cal"]["animal"][~d["cal"]["known"]])), "strangers_to_test": d["T"]}
+    return dict(all_cows=count(pool["animals"] + pool["test_only"]),
+                first_split=dict({g: count(c) for g, c in groups.items()}, tau=d["tau"], used=dict(
+                    registration=dict(registered=dict(images=len(d["tst"]["gal_idx"]), cows=len(d["R"])), strangers=dict(images=0, cows=0)),
+                    choosing=dict(registered=used("cal", True), strangers=used("cal", False)),
+                    test=dict(registered=used("tst", True), strangers=used("tst", False)))))
+
+
 if __name__ == "__main__":
     res = {"settings": dict(cutoff=P.CUTOFF, gap_days=P.GAP_DAYS, probe_split=P.SPLIT_PROBE, draws=N_DRAWS,
                             gallery_images=P.G_DEFAULT, probe_cap=P.PROBE_CAP, stranger_share=P.STRANGER_SHARE,
@@ -119,6 +142,7 @@ if __name__ == "__main__":
 
     # ---- how many enrolment images are needed? (threshold-free: rank-1 among registered, AUROC) ----
     pool = P.make_pool(meta, splits)
+    res["image_counts"] = image_counts(pool)
     g_res = {}
     for G in (1, 3, 5, 10, 20):
         r1, au = [], []
