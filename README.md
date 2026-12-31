@@ -289,6 +289,10 @@ Training needs a GPU and its own environment (PowerShell):
     uv run python src\pair_grid.py cow_013 cow_102 6                          # the two cows our model confuses most
     uv run python report\build_report.py                                      # appendix A19 and A20
 
+### Trained model
+[Download dinov2.pt from Google Drive](https://drive.google.com/file/d/1tGfUp3xyWGatJl-NyoXRV_BN9KtAcaVp/view?usp=sharing) (87 MB, too large to keep in this repository).
+Put it in `embedder/weights/dinov2.pt`; then `test_embedder.py` gives the results below without training.
+
 ### Result on the 50 test cows
 
 | Measure (95% CI) | Vendor's model | Our model (DINOv2) |
