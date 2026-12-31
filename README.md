@@ -72,14 +72,22 @@ trained on. The vendor's 0.28 (red) lies in the bulk of the stranger scores, so 
 
 `src/evaluation_pipeline.py` scores the same known / unknown decision in three stages. Known = registered in the gallery.
 
-| Stage | Threshold | Known accuracy | Unknown accuracy | Balanced |
-|---|---|---|---|---|
-| 1. Vendor test: the 94 trained cows, new images | 0.28 | 99.7% | not tested | - |
-| 2. Same gallery, 51 never-trained ids added as unknown | 0.28 | 99.7% | 0.0% | 49.8% |
-| 3. Fair protocol, before | 0.28 | 96.5% | 4.8% | 50.7% |
-| 3. Fair protocol, after | chosen per split (median 0.60) | 79.9% | 94.1% | 87.0% |
+| Confusion matrix | Threshold | Known accuracy | Unknown accuracy | Final score | Silent error |
+|---|---|---|---|---|---|
+| 1. Vendor test: the 94 trained cows, new images | 0.28 | 99.7% | not tested | none | none |
+| 2. Same gallery, 51 never-trained ids added as unknown | 0.28 | 99.7% | 0.0% | 49.8% | 5.3% |
+| 3. Fair protocol, choosing images | 0.28 | 98.0% | 5.8% | 51.9% | 6.6% |
+| 3. Fair protocol, choosing images | 0.40 | 97.7% | 42.0% | 69.8% | 4.6% |
+| 3. Fair protocol, choosing images | 0.60 | 81.5% | 95.0% | 88.3% | 0.9% |
+| 3. Fair protocol, choosing images | 0.70 | 51.5% | 99.3% | 75.4% | 0.0% |
+| **3. Fair protocol, final test, before** | 0.28 | 96.5% | 4.8% | **50.7%** | 8.0% |
+| **3. Fair protocol, final test, after** | chosen per split (median 0.60) | 79.9% | 94.1% | **87.0%** | 1.3% |
 
-Known accuracy = registered cow logged under its own id. Unknown accuracy = stranger called "unknown". Balanced = their mean.
+Known accuracy = registered cow logged under its own id. Unknown accuracy = stranger called "unknown".
+Final score (balanced accuracy) = their mean; it is written under every matrix. It does not choose the threshold, because it counts
+a wrong name and a check by a person as equally bad. The 1% limit on silent error chooses it.
+Of the four examples 0.60 has the highest score. Over all thresholds the highest is 0.56 (89.6%), but its silent error is 1.6%, above the limit.
+These rows pool all images, so silent error before the change is 8.0% here and 7.9% as the median split in the results table.
 
 ![Stage 1: the vendor test has no unknown cow](outputs/figures/eval_1_vendor_test.png)
 
@@ -227,7 +235,7 @@ The run needs `data/` (metadata, and the images for brightness and figures), `em
 
 ## Tests
     uv sync                      # installs pytest and pypdf (dev group)
-    uv run pytest -q             # 46 tests: metric definitions, evaluation pipeline, embedding alignment, leakage, threshold logic, report numbers, score_new
+    uv run pytest -q             # 47 tests: metric definitions, evaluation pipeline, embedding alignment, leakage, threshold logic, report numbers, score_new
 Tests that need the kit are skipped (not failed) when KIT is unset; tests that read outputs/ are skipped until `run_all.py` has run.
 `tests/test_report_numbers.py` compares the key numbers printed in the PDF with the JSON value each one comes from.
 

@@ -21,7 +21,8 @@ Accuracy (an answer is right when a known cow gets its own id, or an unknown cow
   known / unknown   right answers among the known / the unknown images
   overall           right answers among all images; depends on how many unknown images happen to be in the set
   farm mix          known and unknown accuracy weighted 95% / 5% (assumed share of strangers at the gate)
-  balanced          plain mean of the known and the unknown accuracy
+  balanced          plain mean of the known and the unknown accuracy = the "final score" written under every matrix.
+                    It describes a matrix, it does not choose the threshold: the 1% limit on silent error does (run_protocol.py)
 Farm mix hides stranger errors because strangers are rare: read it together with the unknown accuracy.
 """
 import json
@@ -93,6 +94,11 @@ def draw(ax, c, title, counts):
     for s in ax.spines.values():
         s.set_visible(False)
     ax.set_title(title, size=10.5, weight="bold", pad=12)
+    a = accuracy(c)
+    none = a["balanced"] is None
+    ax.text(1, -.09, "Final score: none" if none else f"Final score (balanced accuracy): {pct(a['balanced'])}", ha="center", va="top", size=11, weight="bold")
+    ax.text(1, -.25, "no unknown cow was tested" if none else f"(known, right name {pct(a['known'])} + unknown, rejected {pct(a['unknown'])}) / 2",
+            ha="center", va="top", size=9, color="#52514e")
 
 
 def vendor_stages(meta, emb, splits):
@@ -142,14 +148,21 @@ if __name__ == "__main__":
     raw, emb, splits, _ = load(fix=False)
     stage1, stage2 = vendor_stages(raw, emb, splits)
     # four examples for stage 3a; the protocol itself tries all 80 thresholds of P.GRID
-    calib, before, after = fair_stage(R, (VENDOR_TAU, 0.40, chosen, 0.70))
+    examples, grid = (VENDOR_TAU, 0.40, chosen, 0.70), [round(float(t), 2) for t in P.GRID]
+    pooled, before, after = fair_stage(R, sorted({*examples, *grid}))
+    calib = {tau: pooled[tau] for tau in examples}
+    best = max(grid, key=lambda t: accuracy(pooled[t])["balanced"])
     stages = [("stage1_vendor_test_0.28", stage1), ("stage2_plus_51_unseen_0.28", stage2),
               ("stage3_fair_before_0.28", before), ("stage3_fair_after_chosen", after)]
     res = {n: dict(row_rates=rates(c), accuracy=accuracy(c)) for n, c in stages}
     for n, c in stages[:2]:
         res[n]["counts"] = c
+    for n, c in stages[1:]:  # stage 1 has no unknown cow, so no silent error can be calculated
+        res[n].update(silent_and_review(c))
     res["stage3a_calibration_examples"] = {f"{tau:.2f}": dict(row_rates=rates(c), accuracy=accuracy(c), **silent_and_review(c))
                                            for tau, c in calib.items()}
+    # for the report only: which threshold the final score would pick, and what it would cost
+    res["best_final_score_on_calibration"] = dict(threshold=best, balanced=accuracy(pooled[best])["balanced"], **silent_and_review(pooled[best]))
     res["settings"] = dict(vendor_tau=VENDOR_TAU, draws=R.N_DRAWS, stranger_share=P.STRANGER_SHARE)
     (OUT / "evaluation_pipeline.json").write_text(json.dumps(res, indent=2))
 
@@ -166,14 +179,12 @@ if __name__ == "__main__":
     (OUT / "figures").mkdir(exist_ok=True)
     for c, title, name in ((stage1, "Stage 1: vendor test, 0.28 (images)", "eval_1_vendor_test.png"),
                            (stage2, "Stage 2: 51 unseen ids added, 0.28 (images)", "eval_2_unseen_cows.png")):
-        fig, ax = plt.subplots(figsize=(5.6, 4.6))
+        fig, ax = plt.subplots(figsize=(5.6, 5.0))
         draw(ax, c, title, True)
-        a = res["stage1_vendor_test_0.28" if c is stage1 else "stage2_plus_51_unseen_0.28"]["accuracy"]
-        fig.text(.5, .02, f"Accuracy: known {pct(a['known'])}, unknown {pct(a['unknown'])}, overall {pct(a['overall'])}", ha="center", size=10)
-        fig.tight_layout(rect=(0, .06, 1, 1))
+        fig.tight_layout()
         fig.savefig(OUT / "figures" / name, dpi=150)
 
-    fig, axes = plt.subplots(2, 2, figsize=(9.4, 8.4))
+    fig, axes = plt.subplots(2, 2, figsize=(9.4, 9.4))
     for ax, (tau, c) in zip(axes.flat, calib.items()):
         r = silent_and_review(c)
         draw(ax, c, f"{tau:.2f}: silent error {pct(r['silent'])}, review {pct(r['review'])}", False)
@@ -181,18 +192,15 @@ if __name__ == "__main__":
     fig.tight_layout(rect=(0, .03, 1, 1), h_pad=2.5)
     fig.savefig(OUT / "figures" / "eval_3a_four_thresholds.png", dpi=150)
 
-    fig, axes = plt.subplots(1, 2, figsize=(9.8, 4.5))
+    fig, axes = plt.subplots(1, 2, figsize=(9.8, 4.7))
     draw(axes[0], before, "Stage 3, before: 0.28", False)
     draw(axes[1], after, f"Stage 3, after: ours (median {chosen:.2f})", False)
-    for x, n in ((.27, "stage3_fair_before_0.28"), (.77, "stage3_fair_after_chosen")):
-        a = res[n]["accuracy"]
-        fig.text(x, .06, f"Accuracy: known {pct(a['known'])}, unknown {pct(a['unknown'])}, balanced {pct(a['balanced'])}", ha="center", size=9)
     fig.text(.5, .015, f"Final TEST images, 26 registered cows, {R.N_DRAWS} draws pooled. Cells are percentages of each row.", ha="center", size=9, color="#52514e")
-    fig.tight_layout(rect=(0, .09, 1, 1))
+    fig.tight_layout(rect=(0, .05, 1, 1))
     fig.savefig(OUT / "figures" / "eval_3_before_after.png", dpi=150)
 
     # the "after" matrix alone: the report explains the silent error with it
-    fig, ax = plt.subplots(figsize=(5.2, 4.5))
+    fig, ax = plt.subplots(figsize=(5.2, 4.8))
     draw(ax, after, f"Final test, our threshold (median {chosen:.2f})", False)
     fig.tight_layout()
     fig.savefig(OUT / "figures" / "eval_3_final_test.png", dpi=150)

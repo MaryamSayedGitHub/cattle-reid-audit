@@ -96,7 +96,7 @@ st.append(Paragraph("Tally of 13: 4 supported as stated (rows 1, 5, 6, 7); 6 mix
                     "model.pt is not in the kit, so we also cannot prove that the provided embeddings came from these weights "
                     "(stated as a limit, not as a finding).", S))
 st += [Paragraph("What the vendor's test did not show", H2),
-       Table([[img("eval_1_vendor_test.png", 7.1*cm), img("eval_2_unseen_cows.png", 7.1*cm)]]),
+       Table([[img("eval_1_vendor_test.png", 6.3*cm), img("eval_2_unseen_cows.png", 6.3*cm)]]),
        Paragraph("Left: the vendor's own test has no unknown cow, so rejection was never measured. Right: the same gallery and threshold with the "
                  "51 never-trained ids added. Every one of their images is accepted as a registered cow.", S)]
 st.append(PageBreak())
@@ -131,20 +131,20 @@ st.append(Paragraph("Silent error stays at 1.0-1.5% in every setting, so the res
                     "The 1% target is slightly missed. The tau median moves 0.54-0.61 with herd size and window.", S))
 acc = lambda k, m: "not tested" if ev[k]["accuracy"][m] is None else f"{r1(ev[k]['accuracy'][m])}%"
 st += [Paragraph("Confusion matrix of the known / unknown decision, stage by stage (evaluation_pipeline.py)", H2)]
-rows = [["Stage", "Threshold", "Known accuracy", "Unknown accuracy", "Balanced"]]
+rows = [["Stage", "Threshold", "Known accuracy", "Unknown accuracy", "Final score"]]
 for k, name, tau in (("stage1_vendor_test_0.28", "1. Vendor test: the 94 trained cows, new images", "0.28"),
                      ("stage2_plus_51_unseen_0.28", "2. Same gallery, 51 never-trained ids added as unknown", "0.28"),
                      ("stage3_fair_before_0.28", "3. Fair protocol, before", "0.28"),
                      ("stage3_fair_after_chosen", "3. Fair protocol, after", "chosen per draw (median 0.60)")):
     rows.append([name, tau, acc(k, "known"), acc(k, "unknown"), acc(k, "balanced")])
 st.append(tbl(rows, [7.0*cm, 3.7*cm, 2.3*cm, 2.5*cm, 2.0*cm], fs=7))
-note = Paragraph("Known accuracy = registered cow logged under its own id; unknown accuracy = stranger called unknown; balanced = their mean. "
+note = Paragraph("Known accuracy = registered cow logged under its own id; unknown accuracy = stranger called unknown; final score (balanced accuracy) = their mean. "
                     "Cells pool all images of the 500 draws, so strangers accepted at 0.28 is "
                     f"{r1(ev['stage3_fair_before_0.28']['row_rates']['FP'])}% here and {r1(vd['false_accept']['median'])}% as the median draw above. "
                     f"Plain accuracy at 5% strangers would favour the vendor threshold ({acc('stage3_fair_before_0.28', 'farm_mix')} vs {acc('stage3_fair_after_chosen', 'farm_mix')}): "
                     "strangers are rare and a check by a person counts the same as a wrong name. That is why we choose on silent error, not accuracy. "
                     "Right: four example thresholds on the calibration part (the protocol tries 80).", S)
-two = Table([[[img("eval_3_before_after.png", 8.4*cm), Spacer(1, 4), note], img("eval_3a_four_thresholds.png", 7.0*cm)]], colWidths=[9.2*cm, 8.3*cm])
+two = Table([[[img("eval_3_before_after.png", 7.6*cm), Spacer(1, 4), note], img("eval_3a_four_thresholds.png", 6.1*cm)]], colWidths=[9.2*cm, 8.3*cm])
 two.setStyle(TableStyle([("VALIGN", (0,0), (-1,-1), "TOP"), ("LEFTPADDING", (0,0), (-1,-1), 1), ("RIGHTPADDING", (0,0), (-1,-1), 3)]))
 st.append(two)
 st.append(PageBreak())
@@ -276,11 +276,17 @@ diagrams.protocol(F / "protocol.png", un["actually_trained"] + un["truly_unseen"
 AB = ParagraphStyle("AB", parent=B, fontSize=9.4, leading=12.6, spaceAfter=3)
 bf, af = ev["stage3_fair_before_0.28"], ev["stage3_fair_after_chosen"]; ex3 = ev["stage3a_calibration_examples"]
 roc = json.load(open(O / "roc_curve.json"))
-sh = p3["settings"]["stranger_share"]; fin = af["row_rates"]
+sh = p3["settings"]["stranger_share"]; fin = af["row_rates"]; bs4 = ev["best_final_score_on_calibration"]
 ic = p3["image_counts"]; fs = ic["first_split"]; total = sum(v["images"] for v in ic["all_cows"].values())
 nc = lambda v: f"{v['images']} images, {v['cows']} cows"
 PERIODS = [("registration", "Up to 16 Feb"), ("gap", "Gap, 17 to 20 Feb"), ("choosing", "21 to 29 Feb"), ("test", "From 1 March")]
 rr = lambda s, k: f"{r1(s['row_rates'][k])}%"
+def score_row(name, s):
+    a = s["accuracy"]
+    tested = a["balanced"] is not None
+    return [name, f"{r1(a['known'])}%"] + ([f"{r1(a['unknown'])}%", f"<b>{r1(a['balanced'])}%</b>", pct(s, "silent")] if tested else ["not tested", "none", "none"])
+score_rows = [score_row(n, s) for n, s in (("Stage 1: vendor test, 0.28", ev["stage1_vendor_test_0.28"]), ("Stage 2: never-seen cows added, 0.28", ev["stage2_plus_51_unseen_0.28"]),
+              *((f"Stage 3, choosing images, {t}", ex3[t]) for t in ex3), ("Stage 3, final test, before: 0.28", bf), (f"Stage 3, final test, after: ours ({tau_f:.2f})", af))]
 
 def figure(title, name, width, see, mean):
     """Heading, large figure, what the figure shows, what to conclude from it."""
@@ -357,7 +363,13 @@ pages = [
  [figure("A7. Four thresholds side by side", "eval_3a_four_thresholds.png", 14.5,
          f"the same confusion matrix at 0.28, 0.40, 0.60 and 0.70, on the images that choose the threshold (the final test is in A6b). The green cell is split into right name and wrong name. Wrong names without warning (silent error) go from {pct(ex3['0.28'], 'silent')} to {pct(ex3['0.40'], 'silent')}, "
          f"{pct(ex3['0.60'], 'silent')} and {pct(ex3['0.70'], 'silent')}; images sent to a person from {pct(ex3['0.28'], 'review')} to {pct(ex3['0.70'], 'review')}.",
-         "0.28 and 0.40 are too loose. 0.70 is safe but sends about half of the passages to a person. 0.60 is close to our 1% target with far fewer checks.")],
+         "0.28 and 0.40 are too loose. 0.70 is safe but sends about half of the passages to a person. 0.60 is close to our 1% target with far fewer checks."),
+  [Paragraph("Final score of every confusion matrix", H2),
+   tbl([["Confusion matrix", "Known, right name", "Stranger, rejected", "Final score", "Silent error"]] + score_rows, [6.5*cm, 3.0*cm, 3.0*cm, 2.5*cm, 2.5*cm], fs=7.6), Spacer(1, 3),
+   Paragraph("<b>Final score (balanced accuracy)</b> = (known cows logged under the right name + strangers sent to a person) / 2. Stage 1 has no score because no stranger was tested. "
+             "The score does not choose the threshold: it counts a wrong name and a check by a person as equally bad, and a wrong name is worse. We choose with the 1% limit on silent error.", AB),
+   Paragraph(f"<b>Which one is best?</b> Of the four thresholds, 0.60 has the highest score ({r1(ex3['0.60']['accuracy']['balanced'])}%). Over all thresholds the highest is {bs4['threshold']:.2f} "
+             f"({r1(bs4['balanced'])}%), only slightly higher, but its silent error is {pct(bs4, 'silent')}, above our 1% limit. So we keep 0.60.", AB)]],
  [figure("A7b. The same four thresholds on the ROC curve", "roc_four_thresholds.png", 16.0,
          "one curve, drawn four times. Up: known cows accepted. Right: strangers accepted. The best place is the top left corner. The orange point is the threshold of that panel.",
          f"raising the threshold moves the point down and to the left: fewer strangers pass, but more known cows go to a person. The area under the curve (AUC) is {roc['auc_choosing']:.3f} "

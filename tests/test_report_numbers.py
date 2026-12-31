@@ -126,3 +126,18 @@ def test_confusion_matrix_paragraph(text, J):
     close(grab(r"strangers accepted at 0\.28 is ([\d.]+)% here", text), [100 * before["row_rates"]["FP"]], 0.06)
     close(grab(r"favour the vendor threshold \(([\d.]+)% vs ([\d.]+)%\)", text),
           [100 * before["accuracy"]["farm_mix"], 100 * after["accuracy"]["farm_mix"]], 0.06)
+
+
+def test_final_score_table(text, J):
+    ev = J["evaluation_pipeline"]
+    rows = [(r"never-seen cows added, 0\.28", ev["stage2_plus_51_unseen_0.28"]), (r"final test, before: 0\.28", ev["stage3_fair_before_0.28"]),
+            (r"final test, after: ours \([\d.]+\)", ev["stage3_fair_after_chosen"])]
+    rows += [(rf"choosing images, {re.escape(t)}", s) for t, s in ev["stage3a_calibration_examples"].items()]
+    for label, s in rows:
+        known, unknown, score, silent = grab(label + r" ([\d.]+)% ([\d.]+)% ([\d.]+)% ([\d.]+)%", text)
+        close([known, unknown, score, silent], [100 * s["accuracy"][k] for k in ("known", "unknown", "balanced")] + [100 * s["silent"]], 0.051)
+        assert abs((known + unknown) / 2 - score) < 0.11        # the printed score is the mean of the two printed numbers
+    b = ev["best_final_score_on_calibration"]
+    close(grab(r"Over all thresholds the highest is ([\d.]+) \(([\d.]+)%\), only slightly higher, but its silent error is ([\d.]+)%", text),
+          [b["threshold"], 100 * b["balanced"], 100 * b["silent"]], 0.051)
+    assert b["silent"] > J["step3_protocol"]["settings"]["silent_target"]

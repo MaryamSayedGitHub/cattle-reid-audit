@@ -43,7 +43,9 @@
       "FP": 2376,
       "TN": 0,
       "wrong_id": 2
-    }
+    },
+    "silent": 0.052892,
+    "review": 0.0
   },
   "stage3_fair_before_0.28": {
     "row_rates": {
@@ -59,7 +61,9 @@
       "overall": 0.506772,
       "farm_mix": 0.919558,
       "balanced": 0.506808
-    }
+    },
+    "silent": 0.080397,
+    "review": 0.002455
   },
   "stage3_fair_after_chosen": {
     "row_rates": {
@@ -75,7 +79,9 @@
       "overall": 0.869837,
       "farm_mix": 0.806115,
       "balanced": 0.869832
-    }
+    },
+    "silent": 0.013422,
+    "review": 0.227495
   },
   "stage3a_calibration_examples": {
     "0.28": {
@@ -150,6 +156,12 @@
       "silent": 0.000352,
       "review": 0.510453
     }
+  },
+  "best_final_score_on_calibration": {
+    "threshold": 0.56,
+    "balanced": 0.895513,
+    "silent": 0.016275,
+    "review": 0.136479
   },
   "settings": {
     "vendor_tau": 0.28,
