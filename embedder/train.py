@@ -1,9 +1,9 @@
-"""Train our embedder: DINOv2 fine-tuned on the 74 training cows. Settings: config.yaml.
+"""Train our embedder: DINOv2 fine-tuned on the 94 training cows. Settings: config.yaml.
 
 python embedder/train.py             train
-python embedder/train.py --wandb     also draw the scores live on Weights & Biases (run `wandb login` once before)
+python embedder/train.py --wandb     also draw the loss live on Weights & Biases (run `wandb login` once before)
 
-Writes embedder/weights/dinov2.pt (best validation epoch, not in git) and outputs/embedder/training.json (settings and scores per epoch).
+Writes embedder/weights/dinov2.pt (the last epoch, not in git) and outputs/embedder/training.json (settings and loss per epoch).
 With --wandb the settings, the scores and general computer information (such as GPU use) go to your account: no images, no weights, no code.
 """
 import argparse
@@ -13,89 +13,95 @@ import time
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 from torch import nn
 
 from config import SETTINGS
 from dataset import HERE, images, load, split_cows
-from model import Embedder, augment, contrastive_loss, embed, to_input
-from validate import validation_scores
+from model import Embedder, augment, contrastive_loss, to_input
 
 WEIGHTS, RESULTS = HERE / "weights" / "dinov2.pt", HERE.parent / "outputs" / "embedder"
 
 
-def rows_per_day(meta, cows):
-    """cow -> list of arrays, one array of image rows per capture day."""
-    rows = meta.reset_index(drop=True)
-    return {c: [d.index.to_numpy() for _, d in rows[rows.animal_id == c].groupby("capture_date")] for c in cows}
+def start_wandb(name):
+    import wandb
+    return wandb.init(project="cow-embedder", name=name, config=SETTINGS, dir=HERE / "cache",
+                      settings=wandb.Settings(disable_git=True, disable_code=True, console="off"))
 
 
-def draw_batch(per_day, cows, data, rng):
-    """Image rows, label and mirror flag of one batch. A mirrored cow gets the label cow + len(cows): a new cow."""
+def choose_cows(n, size, closest, rng):
+    """`size` of the n cows for one batch. closest=None: at random. Otherwise size/4 random cows, each with 3 of its closest cows."""
+    if closest is None:
+        return rng.choice(n, size, replace=False).tolist()
+    cows = []
+    for c in rng.choice(n, size // 4, replace=False):
+        cows += [int(c), *(int(x) for x in rng.choice(closest[c], 3, replace=False))]
+    cows = list(dict.fromkeys(cows))
+    return cows + [int(c) for c in rng.permutation(n) if c not in cows][:size - len(cows)]
+
+
+def draw_batch(per_day, closest, data, rng):
+    """Image rows, label and mirror flag of one batch. A mirrored cow gets the label cow + number of cows: a new cow.
+    per_day: for every cow a list of arrays, one array of image rows per capture day."""
+    n, per_cow = len(per_day), data["images_per_cow"]
+    alike = closest is not None and rng.random() < data["look_alike"]
+    flip_all = rng.random() < data["mirror"]
     rows, label, mirror = [], [], []
-    for c in rng.choice(len(cows), data["cows_per_batch"], replace=False):
-        flip = bool(rng.random() < data["mirror"])
-        days = per_day[cows[c]]
-        for d in rng.choice(len(days), data["images_per_cow"], replace=len(days) < data["images_per_cow"]):
+    for c in choose_cows(n, data["cows_per_batch"], closest if alike else None, rng):
+        # look-alikes are mirrored together, or they would no longer look alike
+        flip = bool(flip_all if alike else rng.random() < data["mirror"])
+        days = per_day[c]
+        for d in rng.choice(len(days), per_cow, replace=len(days) < per_cow):
             rows.append(int(rng.choice(days[d])))
-            label.append(int(c) + (len(cows) if flip else 0))
+            label.append(c + n * flip)
             mirror.append(flip)
     return np.array(rows), label, mirror
 
 
-def train(use_wandb=False):
-    s = SETTINGS
-    t, dim = s["train"], s["model"]["embedding_dim"]
-    torch.manual_seed(s["seed"])
-    rng = np.random.default_rng(s["seed"])
+def fit(cows, meta, pictures, run=None):
+    """Train on these cows. Returns the network and the loss per epoch. run: a Weights & Biases run or None."""
+    data, t, dim = SETTINGS["data"], SETTINGS["train"], SETTINGS["model"]["embedding_dim"]
+    torch.manual_seed(SETTINGS["seed"])
+    rng = np.random.default_rng(SETTINGS["seed"])
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    meta, _, vendor_splits, _ = load()
-    cows, pictures = split_cows(meta, vendor_splits), images(meta)
-    per_day = rows_per_day(meta, cows["train"])
-    val_rows = np.flatnonzero(meta.animal_id.isin(cows["validation"]))
+    meta = meta.reset_index(drop=True)
+    per_day = [[d.index.to_numpy() for _, d in meta[meta.animal_id == c].groupby("capture_date")] for c in cows]
 
-    net = Embedder(s["model"]["backbone"], dim).to(device)
+    net = Embedder(SETTINGS["model"]["backbone"], dim).to(device)
     # the new layer starts from random numbers, so it learns faster than the pretrained backbone
     opt = torch.optim.AdamW([dict(params=net.backbone.parameters(), lr=t["lr"]), dict(params=net.head.parameters(), lr=t["head_lr_factor"] * t["lr"])],
                             weight_decay=t["weight_decay"])
     total = t["epochs"] * t["steps_per_epoch"]
     schedule = torch.optim.lr_scheduler.LambdaLR(opt, lambda i: min(1, (i + 1) / t["warmup_steps"]) * 0.5 * (1 + math.cos(math.pi * min(1, i / total))))
 
-    run = None
-    if use_wandb:
-        import wandb
-        run = wandb.init(project="cow-embedder", name="dinov2", config=s, dir=HERE / "cache",
-                         settings=wandb.Settings(disable_git=True, disable_code=True, console="off"))
-    WEIGHTS.parent.mkdir(exist_ok=True)
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    log, best, start = [], -1.0, time.time()
+    n, log, start = len(cows), [], time.time()
+    centre = torch.zeros(n, dim, device=device)      # running average embedding of every cow
+    closest = None                                   # per cow the cows nearest to it, known after the first epoch
     for epoch in range(1, t["epochs"] + 1):
         net.train()
         losses = []
         for _ in range(t["steps_per_epoch"]):
-            rows, label, mirror = draw_batch(per_day, cows["train"], s["data"], rng)
+            rows, label, mirror = draw_batch(per_day, closest, data, rng)
+            label = torch.tensor(label, device=device)
             x = augment(to_input(pictures[rows], device), torch.tensor(mirror, device=device), rng)
             with torch.autocast(device, dtype=torch.bfloat16):
                 z = net(x)
-            loss = contrastive_loss(z, torch.tensor(label, device=device), t["temperature"])
+            loss = contrastive_loss(z, label, t["temperature"])
             opt.zero_grad(set_to_none=True)
             loss.backward()
             nn.utils.clip_grad_norm_(net.parameters(), 1.0)
             opt.step()
             schedule.step()
             losses.append(loss.item())
-        emb = np.zeros((len(meta), dim), np.float32)
-        emb[val_rows] = embed(net, pictures[val_rows])
-        row = dict(epoch=epoch, loss=float(np.mean(losses)), **validation_scores(emb, meta, cows["validation"]))
-        log.append({k: round(v, 4) for k, v in row.items()})
+            normal = label < n                       # not mirrored
+            centre = F.normalize(centre.index_add(0, label[normal], 0.3 * z[normal].detach()), dim=1)
+        if data["look_alike"] > 0:
+            closest = (centre @ centre.T).fill_diagonal_(-2).topk(data["closest"], 1).indices.cpu().numpy()
+        log.append(dict(epoch=epoch, loss=round(float(np.mean(losses)), 4)))
         if run:
             run.log(log[-1])
-        print(log[-1], f"{time.time() - start:.0f} s", flush=True)
-        if row["right_at_1pct_silent"] > best:
-            best = row["right_at_1pct_silent"]
-            torch.save(net.state_dict(), WEIGHTS)
-        (RESULTS / "training.json").write_text(json.dumps(dict(settings=s, epochs=log), indent=1))
-    if run:
-        run.finish()
+        print(f"  epoch {epoch:2d}/{t['epochs']}  loss {log[-1]['loss']:.3f}  {time.time() - start:4.0f} s", flush=True)
+    return net, log
 
 
 if __name__ == "__main__":
@@ -104,4 +110,15 @@ if __name__ == "__main__":
     args = ap.parse_args()
     if not torch.cuda.is_available():
         print("warning: no GPU found, training on the CPU takes hours")
-    train(args.wandb)
+    meta, _, vendor_splits, _ = load()
+    cows = split_cows(meta, vendor_splits)["train"]
+    pictures = images(meta)
+    print(f"training on {len(cows)} cows")
+    run = start_wandb("dinov2") if args.wandb else None
+    net, log = fit(cows, meta, pictures, run)
+    if run:
+        run.finish()
+    WEIGHTS.parent.mkdir(exist_ok=True)
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    torch.save(net.state_dict(), WEIGHTS)
+    (RESULTS / "training.json").write_text(json.dumps(dict(settings=SETTINGS, epochs=log), indent=1))

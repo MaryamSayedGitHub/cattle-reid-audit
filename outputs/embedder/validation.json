@@ -1,0 +1,47 @@
+{
+ "settings": {
+  "seed": 0,
+  "model": {
+   "backbone": "vit_small_patch14_reg4_dinov2.lvd142m",
+   "embedding_dim": 256
+  },
+  "data": {
+   "cows_per_batch": 16,
+   "images_per_cow": 4,
+   "look_alike": 0.5,
+   "closest": 8,
+   "mirror": 0.3
+  },
+  "train": {
+   "epochs": 12,
+   "steps_per_epoch": 80,
+   "lr": 5e-05,
+   "head_lr_factor": 10,
+   "weight_decay": 0.05,
+   "warmup_steps": 80,
+   "temperature": 0.1
+  }
+ },
+ "folds": [
+  {
+   "final_score": 0.9082,
+   "silent": 0.0168,
+   "review": 0.0985
+  },
+  {
+   "final_score": 0.8714,
+   "silent": 0.0071,
+   "review": 0.1742
+  },
+  {
+   "final_score": 0.9101,
+   "silent": 0.0121,
+   "review": 0.1511
+  }
+ ],
+ "average": {
+  "final_score": 0.8966,
+  "silent": 0.012,
+  "review": 0.1413
+ }
+}

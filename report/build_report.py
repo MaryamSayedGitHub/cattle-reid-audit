@@ -427,20 +427,22 @@ pages.append([
 own = O / "embedder" / "test.json"
 if own.is_file():                                   # written by embedder/test_embedder.py, not by run_all.py
     own = json.load(open(own)); ov, oo = own["vendor"], own["ours"]
-    ot = json.load(open(O / "embedder" / "training.json"))["epochs"]
-    ob = max(ot, key=lambda r: r["right_at_1pct_silent"]); ow = oo["most_common_wrong_names"][0]
+    oa = json.load(open(O / "embedder" / "validation.json"))["average"]; oe = json.load(open(O / "embedder" / "earlier_version.json"))
+    ow = oo["most_common_wrong_names"][0]
     word = lambda k, up: "same" if r1(oo[k]["point"]) == r1(ov[k]["point"]) else "better" if (oo[k]["point"] > ov[k]["point"]) == up else "<b>worse</b>"
     pages.append([
      [Paragraph("A19. Our own embedder: how it was trained", H2),
       Paragraph("<b>What it is.</b> DINOv2 (a Vision Transformer trained by others on 142 million images without labels), fine-tuned by us on the cow images. The vendor's code is not used. "
                 "An image goes in, 256 numbers come out. The loss (supervised contrastive) pulls images of the same cow together and pushes different cows apart.", AB), Spacer(1, 4),
-      tbl([["Group", "Cows", "Images", "Used for"], ["Train", "74", "3,351", "learning"], ["Validation", "20", "1,044", "choosing which epoch to keep"],
-           ["Test", "50", "2,356", "the final comparison with the vendor (A20), never for training or choosing"]], [3.0*cm, 2.0*cm, 2.4*cm, 10.1*cm], fs=8), Spacer(1, 5),
+      tbl([["Group", "Cows", "Images", "Used for"], ["Train", "94", "4,395", "learning"], ["Validation", "the same 94", "4,395", "checking the settings: 3 trainings, each learns from two thirds of the cows and is scored on the others"],
+           ["Test", "50", "2,356", "the comparison with the vendor (A20), never for training"]], [3.0*cm, 2.0*cm, 2.4*cm, 10.1*cm], fs=8), Spacer(1, 5),
       Paragraph("<b>What is different from the vendor.</b> We split by cow and not by image. The image keeps its wide shape instead of being pressed into a square. "
-                "A mirrored coat counts as a different cow, because it is a different pattern. The images of one cow in a batch come from different days.", AB)],
+                "A mirrored coat counts as a different cow, because it is a different pattern. The images of one cow in a batch come from different days.", AB), Spacer(1, 4),
+      Paragraph("<b>Cows that look alike learn together.</b> After each epoch we list for every cow the 8 cows closest to it. Half of the batches are then filled with a few cows and their look-alikes, so the network has to find the small differences "
+                f"(hard negative mining). This raised the validation score from {r1(oe['validation_average']['final_score'])}% to {r1(oa['final_score'])}%.", AB)],
      figure("Training", "embedder_training.png", 17.0,
-            f"left: the loss after each epoch. Right: the score on the 20 validation cows. The orange point is the epoch we keep, epoch {ob['epoch']} ({r1(ob['right_at_1pct_silent'])}%).",
-            "the loss cannot reach 0: every image has 3 partners of the same cow, so the lowest possible value is ln(3) = 1.10. The validation score is close to 100%, so these 20 cows are easy. The real test is on the next page.")])
+            f"left: the loss of the final training on all 94 cows. Right: the final score on cows that were left out of the training, one bar per fold, and the average ({r1(oa['final_score'])}%).",
+            "the loss cannot reach 0: every image has 3 partners of the same cow, so the lowest possible value is ln(3) = 1.10. The folds differ by several points, so the result depends on which cows are tested. The number of epochs is fixed at 12, because the final training leaves no cow out.")])
     pages.append([
      figure("A20. Our own embedder against the vendor's model", "embedder_vs_vendor.png", 16.0,
             "the same 50 cows, the same 500 splits and the same rule for choosing the threshold. Neither model was trained on these cows.",
@@ -448,11 +450,13 @@ if own.is_file():                                   # written by embedder/test_e
      [tbl([["Measure (95% CI)", "Vendor's model", "Our model", "Ours is"], ["Final score", f"{r1(ov['final_score'])}%", f"{r1(oo['final_score'])}%", "better" if oo["final_score"] > ov["final_score"] else "<b>worse</b>"]] +
           [[n, f"{pct(ov[k])} ({ci(ov[k])})", f"{pct(oo[k])} ({ci(oo[k])})", word(k, up)] for n, k, up in (("Sent to a person", "review", False), ("Logged correctly without help", "auto_correct", True),
            ("Stranger accepted", "false_accept", False), ("Known cow, wrong name", "wrong_known", False), ("Silent error", "silent", False))], [5.6*cm, 4.6*cm, 4.6*cm, 2.7*cm], fs=8), Spacer(1, 4),
-      Paragraph(f"<b>Conclusion.</b> Mixed. Our model sends fewer passages to a person, but its silent error is {pct(oo['silent'])}, above our 1% target and above the vendor's {pct(ov['silent'])}. "
-                "The intervals overlap, and this is one training run on 74 cows, so we do not claim that it is better.", AB)],
-     figure(f"Where the wrong names come from: {ow['cow']} and {ow['logged_as']}", "pair_cow_013_cow_102.png", 11.5,
-            f"both cows are black with a white patch near the left end, but cow_013 has a second patch at the other end. {100*ow['share']:.0f}% of our wrong names are {ow['cow']} logged as {ow['logged_as']}.",
-            "these are two different cows, present on 12 of the same days, so this is a model error. Next steps: harder validation cows, several training runs, and several images per passage.")])
+      Paragraph(f"<b>Conclusion.</b> A trade-off. Our model sends far fewer passages to a person ({pct(oo['review'])} instead of {pct(ov['review'])}), but it accepts more strangers ({pct(oo['false_accept'])} instead of {pct(ov['false_accept'])}) "
+                f"and its silent error is {pct(oo['silent'])}, above our 1% target and above the vendor's {pct(ov['silent'])}. With more strangers than the assumed 5% this gets worse. The intervals overlap and this is one training run, so we do not claim that it is better.", AB), Spacer(1, 4),
+      Paragraph(f"<b>The test was used twice.</b> An earlier version (random batches, 74 training cows) was tested on the same 50 cows. The earlier version had a final score of {r1(oe['test']['final_score'])}%, a silent error of {pct(oe['test']['silent'])} "
+                f"and accepted {pct(oe['test']['false_accept'])} of the strangers. The change was chosen on the validation folds, not on this test.", AB)],
+     figure(f"Where the wrong names come from: {ow['cow']} and {ow['logged_as']}", "pair_cow_013_cow_076.png", 11.0,
+            f"both cows are black with a white patch near the left end, but cow_013 has a large second patch at the other end and cow_076 only a small mark. {100*ow['share']:.0f}% of our wrong names are {ow['cow']} logged as {ow['logged_as']}.",
+            "these are two different cows, present on 8 of the same days, so this is a model error. Next steps: several training runs, and several images per passage.")])
 for k, figs in enumerate(pages):
     st.append(PageBreak())
     if k == 0:

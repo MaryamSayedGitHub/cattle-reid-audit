@@ -8,10 +8,12 @@ model:
 data:
   cows_per_batch: 16
   images_per_cow: 4           # taken from different days where possible
+  look_alike: 0.5             # share of batches made of cows that look alike to the network (hard negative mining); 0 = always random cows
+  closest: 8                  # the look-alikes of a cow are drawn from its 8 closest cows
   mirror: 0.3                 # share of cows shown mirrored; a mirrored coat counts as a NEW cow
 
 train:
-  epochs: 12
+  epochs: 12                  # fixed: all cows are used for training, so none is left to choose the best epoch with
   steps_per_epoch: 80
   lr: 0.00005                 # learning rate of the pretrained backbone
   head_lr_factor: 10          # the new last layer learns 10 times faster

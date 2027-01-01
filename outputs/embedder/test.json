@@ -40,59 +40,59 @@
   }
  },
  "ours": {
-  "final_score": 0.891323,
+  "final_score": 0.896399,
   "threshold": {
-   "median": 0.88,
-   "lo": 0.84,
-   "hi": 0.9
+   "median": 0.81,
+   "lo": 0.77,
+   "hi": 0.85
   },
   "silent": {
-   "point": 0.0214,
-   "lo": 0.0032,
-   "hi": 0.0541
+   "point": 0.02,
+   "lo": 0.006,
+   "hi": 0.0411
   },
   "review": {
-   "point": 0.1619,
-   "lo": 0.0938,
-   "hi": 0.2302
+   "point": 0.098,
+   "lo": 0.0477,
+   "hi": 0.1768
   },
   "auto_correct": {
-   "point": 0.8167,
-   "lo": 0.7206,
-   "hi": 0.8999
+   "point": 0.8821,
+   "lo": 0.7827,
+   "hi": 0.9439
   },
   "false_accept": {
-   "point": 0.0771,
-   "lo": 0.0412,
-   "hi": 0.1216
+   "point": 0.1357,
+   "lo": 0.0845,
+   "hi": 0.1997
   },
   "wrong_known": {
-   "point": 0.0184,
+   "point": 0.0139,
    "lo": 0.0002,
-   "hi": 0.0528
+   "hi": 0.0359
   },
   "row_rates": {
-   "TP": 0.878158,
-   "FN": 0.121842,
-   "FP": 0.077074,
-   "TN": 0.922926,
-   "wrong_id": 0.018439
+   "TP": 0.942371,
+   "FN": 0.057629,
+   "FP": 0.135689,
+   "TN": 0.864311,
+   "wrong_id": 0.013884
   },
   "most_common_wrong_names": [
    {
     "cow": "cow_013",
-    "logged_as": "cow_102",
-    "share": 0.7778
+    "logged_as": "cow_076",
+    "share": 0.4775
    },
    {
     "cow": "cow_013",
-    "logged_as": "cow_009",
-    "share": 0.0916
+    "logged_as": "cow_102",
+    "share": 0.2155
    },
    {
-    "cow": "cow_136",
-    "logged_as": "cow_102",
-    "share": 0.0428
+    "cow": "cow_053",
+    "logged_as": "cow_016",
+    "share": 0.1273
    }
   ]
  }

@@ -4,7 +4,7 @@
 python embedder/test_embedder.py
 -> outputs/embedder/test.json, outputs/figures/embedder_vs_vendor.png, outputs/figures/embedder_training.png
 
-The kept epoch was chosen on the validation cows. Tuning by this score would make the test unfair.
+Run validate.py before this script: its scores are part of the figure. Settings are compared there; tuning by the score of this test would make it unfair.
 """
 import json
 from collections import Counter
@@ -61,21 +61,26 @@ def draw_comparison(vendor, ours):
     plt.close(fig)
 
 
-def draw_training(log):
-    """Loss and validation score per epoch; the saved epoch is marked."""
-    epochs = [r["epoch"] for r in log]
-    best = max(log, key=lambda r: r["right_at_1pct_silent"])["epoch"]
+def draw_training(log, validation):
+    """Left: loss per epoch. Right: final score of each validation fold and their average."""
     fig, axes = plt.subplots(1, 2, figsize=(9.8, 3.2))
-    for ax, key, scale, title in ((axes[0], "loss", 1, "Training loss (lower is better, lowest possible 1.10)"),
-                                  (axes[1], "right_at_1pct_silent", 100, "Validation: known cows under the right name (%)")):
-        values = [scale * r[key] for r in log]
-        ax.plot(epochs, values, color="#257de0", lw=2, marker="o", ms=5)
-        ax.plot(best, values[best - 1], "o", ms=11, color="#f47230")
-        ax.annotate(f"saved: epoch {best}", (best, values[best - 1]), xytext=(0, 14 if key == "loss" else -20), textcoords="offset points", ha="center", size=9)
-        ax.set_title(title, size=10)
-        ax.set_xlabel("epoch")
-        ax.set_xticks(epochs)
-        ax.grid(alpha=.25)
+    epochs, loss = [r["epoch"] for r in log], [r["loss"] for r in log]
+    axes[0].plot(epochs, loss, color="#257de0", lw=2, marker="o", ms=5)
+    axes[0].set_title("Training loss (lower is better, lowest possible 1.10)", size=10)
+    axes[0].set_xlabel("epoch")
+    axes[0].set_xticks(epochs)
+    names = [f"fold {i + 1}" for i in range(len(validation["folds"]))] + ["average"]
+    values = [100 * s["final_score"] for s in (*validation["folds"], validation["average"])]
+    axes[1].barh(names, values, color=["#9cc4f2"] * (len(names) - 1) + ["#257de0"], height=.6)
+    for y, v in enumerate(values):
+        axes[1].text(v + 1, y, f"{v:.1f}%", va="center", size=9)
+    axes[1].invert_yaxis()
+    axes[1].set_xlim(0, 110)
+    axes[1].set_xticks(range(0, 101, 20))
+    axes[1].set_title("Validation: final score on cows left out of the training (%)", size=10)
+    for ax, axis in zip(axes, ("both", "x")):
+        ax.grid(alpha=.25, axis=axis)
+        ax.set_axisbelow(True)
         ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
     fig.savefig(FIGURES / "embedder_training.png", dpi=150)
@@ -92,7 +97,7 @@ if __name__ == "__main__":
     res = dict(vendor=v[0], ours=o[0] | dict(most_common_wrong_names=wrong_names()))
     FIGURES.mkdir(parents=True, exist_ok=True)
     draw_comparison(v, o)
-    draw_training(json.loads((RESULTS / "training.json").read_text())["epochs"])
+    draw_training(json.loads((RESULTS / "training.json").read_text())["epochs"], json.loads((RESULTS / "validation.json").read_text()))
     (RESULTS / "test.json").write_text(json.dumps(res, indent=1))
     print(f"{'':16s}{'vendor':>10s}{'ours':>10s}")
     print(f"{'threshold':16s}{res['vendor']['threshold']['median']:10.2f}{res['ours']['threshold']['median']:10.2f}")

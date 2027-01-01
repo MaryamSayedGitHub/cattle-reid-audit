@@ -156,3 +156,8 @@ def test_own_embedder_table(text):
     # the vendor column must be the audit's own result, otherwise the comparison is not on the same test
     main = json.loads((ROOT / "outputs" / "step3_protocol.json").read_text())["main"]["animal_bootstrap"]
     assert r["vendor"]["silent"] == main["silent"] and r["vendor"]["review"] == main["review"]
+    before = json.loads((ROOT / "outputs" / "embedder" / "earlier_version.json").read_text())
+    valid = json.loads((ROOT / "outputs" / "embedder" / "validation.json").read_text())["average"]
+    close(grab(r"raised the validation score from ([\d.]+)% to ([\d.]+)%", text), [100 * before["validation_average"]["final_score"], 100 * valid["final_score"]], 0.051)
+    close(grab(r"earlier version had a final score of ([\d.]+)%, a silent error of ([\d.]+)% and accepted ([\d.]+)% of the strangers", text),
+          [100 * before["test"]["final_score"], 100 * before["test"]["silent"]["point"], 100 * before["test"]["false_accept"]["point"]], 0.051)

@@ -264,17 +264,20 @@ Folder `embedder/`. The vendor's code is not used. A pretrained network is fine-
 
 | Group | Cows | Images | Used for |
 |---|---|---|---|
-| train | 74 | 3,351 | learning |
-| validation | 20 | 1,044 | choosing which epoch to keep |
-| test | 50 | 2,356 | the final comparison with the vendor only (the same never-trained cows and protocol as the audit) |
+| train | 94 | 4,395 | learning |
+| validation | the same 94, in 3 folds | 4,395 | checking the settings: each of 3 trainings learns from two folds and is scored on the third |
+| test | 50 | 2,356 | the comparison with the vendor only (the same never-trained cows and protocol as the audit) |
+
+Half of the batches hold cows that look alike to the network (hard negative mining): after each epoch the 8 closest cows of every cow are
+listed, and cows are drawn together with their look-alikes. The network then has to learn the small differences between them.
 
 | File | What it does |
 |---|---|
 | `config.yaml` | all training settings; change them here (`config.py` reads it) |
 | `dataset.py` | split by cow, loads the images |
 | `model.py` | network, loss, random image changes, embedding |
-| `train.py` | trains the model, optional live charts on Weights & Biases |
-| `validate.py` | score on the 20 validation cows |
+| `train.py` | trains on the 94 cows, optional live charts on Weights & Biases |
+| `validate.py` | 3 trainings, each scored on cows it did not see; use it to compare settings |
 | `test_embedder.py` | final test on the 50 test cows, next to the vendor's numbers |
 
 Training needs a GPU and its own environment (PowerShell):
@@ -283,40 +286,46 @@ Training needs a GPU and its own environment (PowerShell):
     uv pip install --python embedder\.venv -r embedder\requirements.txt --extra-index-url https://download.pytorch.org/whl/cu128 --index-strategy unsafe-best-match
     embedder\.venv\Scripts\python.exe embedder\dataset.py                     # prints the split
     embedder\.venv\Scripts\wandb.exe login                                    # optional, once
-    embedder\.venv\Scripts\python.exe embedder\train.py --wandb
+    embedder\.venv\Scripts\python.exe embedder\validate.py                    # 3 trainings, about 20 minutes
+    embedder\.venv\Scripts\python.exe embedder\train.py --wandb               # the final training, about 7 minutes
     embedder\.venv\Scripts\python.exe embedder\test_embedder.py                 # final test on the 50 cows
 
-    uv run python src\pair_grid.py cow_013 cow_102 6                          # the two cows our model confuses most
+    uv run python src\pair_grid.py cow_013 cow_076 6                          # the two cows our model confuses most
     uv run python report\build_report.py                                      # appendix A19 and A20
 
 ### Trained model
 [Download dinov2.pt from Google Drive](https://drive.google.com/file/d/1tGfUp3xyWGatJl-NyoXRV_BN9KtAcaVp/view?usp=sharing) (87 MB, too large to keep in this repository).
 Put it in `embedder/weights/dinov2.pt`; then `test_embedder.py` gives the results below without training.
+A new training gives slightly different numbers, because the GPU does not repeat its calculations exactly.
 
 ### Result on the 50 test cows
 
 | Measure (95% CI) | Vendor's model | Our model (DINOv2) |
 |---|---|---|
-| Threshold (median of 500 splits) | 0.60 | 0.88 |
-| Final score (balanced accuracy) | 87.0% | 89.1% |
-| Sent to a person | 22.8% (16.6-29.1%) | 16.2% (9.4-23.0%) |
-| Logged correctly without help | 75.9% (69.4-82.2%) | 81.7% (72.1-90.0%) |
-| Stranger accepted | 5.9% (3.3-9.7%) | 7.7% (4.1-12.2%) |
-| Known cow, wrong name | 1.1% (0.2-2.4%) | 1.8% (0.0-5.3%) |
-| Silent error | 1.3% (0.4-2.7%) | 2.1% (0.3-5.4%) |
+| Threshold (median of 500 splits) | 0.60 | 0.81 |
+| Final score (balanced accuracy) | 87.0% | 89.6% |
+| Sent to a person | 22.8% (16.6-29.1%) | 9.8% (4.8-17.7%) |
+| Logged correctly without help | 75.9% (69.4-82.2%) | 88.2% (78.3-94.4%) |
+| Stranger accepted | 5.9% (3.3-9.7%) | 13.6% (8.5-20.0%) |
+| Known cow, wrong name | 1.1% (0.2-2.4%) | 1.4% (0.0-3.6%) |
+| Silent error | 1.3% (0.4-2.7%) | 2.0% (0.6-4.1%) |
 
 ![Vendor's model and our model](outputs/figures/embedder_vs_vendor.png)
 
-Mixed result: fewer passages go to a person, but the silent error is above the 1% target and above the vendor's. The intervals overlap and
-this is one training run, so we do not claim that our model is better. Each model has its own scale of similarity, so the thresholds cannot be compared.
+A trade-off: far fewer passages go to a person, but more strangers are accepted and the silent error is above the 1% target and above the
+vendor's. With more strangers than the assumed 5% this gets worse. The intervals overlap and this is one training run, so we do not claim that
+our model is better. Each model has its own scale of similarity, so the thresholds cannot be compared.
 
-![cow_013 and cow_102](outputs/figures/pair_cow_013_cow_102.png)
+The test was used twice: an earlier version (`look_alike: 0`, trained on 74 cows) was tested on the same 50 cows. It had a final score of 89.1%, a
+silent error of 2.1% and accepted 7.7% of the strangers (`outputs/embedder/earlier_version.json`). The change was chosen on the validation folds.
 
-78% of our wrong names are cow_013 (top) logged as cow_102 (bottom). They are two different cows: cow_013 has a second white patch, and both are present on 12 of the same days.
+![cow_013 and cow_076](outputs/figures/pair_cow_013_cow_076.png)
+
+48% of our wrong names are cow_013 (top) logged as cow_076 (bottom). They are two different cows: cow_013 has a large second white patch, and both are present on 8 of the same days.
 
 ![Training](outputs/figures/embedder_training.png)
 
-The kept epoch is 9. The loss cannot go below ln(3) = 1.10. Source: `outputs/embedder/`.
+Left: the loss cannot go below ln(3) = 1.10. Right: the validation score is 89.7% on average (88.1% with random batches only). Source: `outputs/embedder/`.
 
 ## New data (hidden check, or data given in the follow-up session)
 Needs only `data/metadata.csv` and `embeddings/` (no vendor files, no images). Time windows are taken from the new data's own dates.

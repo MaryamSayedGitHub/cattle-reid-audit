@@ -1,30 +1,58 @@
-"""Score of an embedder on the 20 validation cows. Used to choose which epoch to keep."""
+"""Validation of the training settings on the 94 training cows, in 3 folds. The 50 test cows are not read.
+
+python embedder/validate.py            3 trainings, about 20 minutes
+python embedder/validate.py --wandb    also draw the loss live on Weights & Biases
+
+Each training learns from two folds and is scored on the third one with the rules of the audit. Use it to compare settings of config.yaml.
+Writes outputs/embedder/validation.json.
+"""
+import argparse
+import json
+
 import numpy as np
-from sklearn.metrics import roc_auc_score
 
-from dataset import P
+from config import SETTINGS
+from dataset import P, images, load, make_folds, split_cows
+from model import embed
+from train import RESULTS, fit, start_wandb
 
 
-def validation_scores(emb, meta, cows, draws=200, registered=12):
-    """Each draw registers 12 of the cows and keeps 8 as strangers. Registration and later dates as in the audit.
-    rank1                 known-cow images whose best match is the right cow (no threshold)
-    auc                   how well the similarity separates known cows from strangers
-    right_at_1pct_silent  known-cow images accepted under the right name at the smallest threshold with silent error <= 1%"""
-    def rows(period):
-        return {c: np.flatnonzero(((meta.animal_id == c) & period).to_numpy()) for c in cows}
-    pool = dict(gal=rows(meta.capture_date <= P.CUTOFF), late=rows(meta.capture_date >= "2020-02-21"))
-    rank1, auc, right = [], [], []
+def audit_scores(emb, meta, cows, draws=200, n_choose=5, n_test=5):
+    """Average over `draws` random roles: some cows registered, 5 strangers to choose the threshold, other strangers to score it."""
+    pool = P.make_pool(meta, None, exclude=set(meta.animal_id) - set(cows))
+    rows = []
     for i in range(draws):
-        rng = np.random.default_rng([5, i])
-        order = list(rng.permutation(cows))
-        strangers, herd = order[:-registered], order[-registered:]
-        s = P.score(emb, pool, herd, pool["late"], strangers, ["late"], rng)
-        best, known, correct = s["best"], s["known"], s["correct"]
-        rank1.append(correct[known].mean())
-        auc.append(roc_auc_score(known, best))
-        taus = np.unique(best)
-        share = P.STRANGER_SHARE
-        silent = [(1 - share) * ((best >= t) & ~correct)[known].mean() + share * (best >= t)[~known].mean() for t in taus]
-        ok = np.flatnonzero(np.array(silent) <= P.SILENT_TARGET)
-        right.append(((best >= taus[ok[0]]) & correct)[known].mean() if len(ok) else 0.0)
-    return dict(rank1=float(np.mean(rank1)), auc=float(np.mean(auc)), right_at_1pct_silent=float(np.mean(right)))
+        rng = np.random.default_rng([77, i])
+        order = list(rng.permutation(pool["animals"]))
+        choose, herd = order[:n_choose], order[n_choose + n_test:]
+        test = order[n_choose:n_choose + n_test] + pool["test_only"]
+        early = P.score(emb, pool, herd, pool["early"], choose, ["early", "late"], rng)
+        late = P.score(emb, pool, herd, pool["late"], test, ["early", "late"], rng)
+        r = P.at(P.curves(late), P.choose_tau(P.curves(early)))
+        rows.append([(r["ok_known"] + 1 - r["false_accept"]) / 2, r["silent"], r["review"]])
+    return dict(zip(("final_score", "silent", "review"), np.mean(rows, 0).round(4).tolist()))
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--wandb", action="store_true", help="also send settings and scores to Weights & Biases")
+    args = ap.parse_args()
+    meta, _, vendor_splits, _ = load()
+    meta, pictures = meta.reset_index(drop=True), images(meta)
+    folds, scores = make_folds(split_cows(meta, vendor_splits)["train"]), []
+    for i, held_out in enumerate(folds):
+        print(f"fold {i + 1} of {len(folds)}")
+        run = start_wandb(f"validation_fold{i + 1}") if args.wandb else None
+        net, _ = fit(sorted(c for f in folds if f is not held_out for c in f), meta, pictures, run)
+        rows = np.flatnonzero(meta.animal_id.isin(held_out))
+        emb = np.zeros((len(meta), SETTINGS["model"]["embedding_dim"]), np.float32)
+        emb[rows] = embed(net, pictures[rows])
+        scores.append(audit_scores(emb, meta, held_out))
+        print("  ", scores[-1])
+        if run:
+            run.summary.update(scores[-1])
+            run.finish()
+    average = {k: round(float(np.mean([s[k] for s in scores])), 4) for k in scores[0]}
+    print("average", average)
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    (RESULTS / "validation.json").write_text(json.dumps(dict(settings=SETTINGS, folds=scores, average=average), indent=1))
